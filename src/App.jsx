@@ -2793,7 +2793,7 @@ async function semerUnitesSiVide() {
   if (errInsert) console.error("semerUnitesSiVide", errInsert);
 }
 
-function Parcelles({ nav }) {
+function ParcellesConnectee({ nav }) {
   const { t } = useLang();
   const { config, filiere } = useFiliere();
   const [parcelles, setParcelles] = useState([]);

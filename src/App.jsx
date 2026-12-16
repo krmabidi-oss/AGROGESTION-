@@ -2693,7 +2693,7 @@ export default function App() {
 
   const screens = {
     dashboard: Dashboard,
-    parcelles: Parcelles,
+    parcelles: ParcellesConnectee,
     pepiniere: Pepiniere,
     phyto: Phytosanitaire,
     boutique: Boutique,

@@ -2828,7 +2828,7 @@ function Parcelles({ nav }) {
         traitement: "—",
       })
       .select();
-    if (error) { console.error("ajouterUnite", error); return; }
+      if (error) { alert("Erreur Supabase : " + error.message); return; }
     if (data && data[0]) setParcelles([...parcelles, data[0]]);
   };
 
@@ -2904,7 +2904,7 @@ function Parcelles({ nav }) {
         >
           <Plus size={16} color="#FAFAF7" />
           <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>
-            {t("ajouter_parcelle").replace(t("unite_parcelle").toLowerCase(), t(config.uniteKey).toLowerCase())}
+            {t("ajouter_parcelle")}
           </span>
         </button>
       </div>

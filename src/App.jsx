@@ -1,12 +1,13 @@
+
 import React, { useState, useEffect, createContext, useContext } from "react";
 import { supabase } from "./supabaseClient";
-  LayoutGrid, Sprout, Package, Users, CloudRain,
-  ChevronLeft, Plus, Droplets, Sun, Wind, Calendar,
+import {
+  Sprout, Droplets, Waves, Egg, Users, LayoutGrid, Package,
+  ChevronLeft, Plus, Sun, Wind, Calendar,
   CheckCircle2, Circle, TrendingUp, MapPin, Scale, Star,
   ClipboardList, X, ChevronRight, Map as MapIcon, Pencil, Check, Undo2,
   FileText, Camera, Video, Lock, Globe, UserCircle, Fish, Bird, Layers, ShoppingBag, Phone, Wrench, Warehouse, Boxes
 } from "lucide-react";
-
 // Dictionnaire de traductions — Agrogestion
 // Langues : fr (français), en (anglais), ln (lingala), sw (swahili),
 // kg (kikongo), lu (tshiluba)

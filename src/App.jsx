@@ -1544,23 +1544,81 @@ function Inventaire({ nav }) {
 /* ---------------- RÉCOLTES ---------------- */
 function Recoltes({ nav }) {
   const { t } = useLang();
-  const { config } = useFiliere();
+  const { filiere, config } = useFiliere();
+  const [sorties, setSorties] = useState([]);
+  const [chargement, setChargement] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+
+  useEffect(() => {
+    let annule = false;
+    (async () => {
+      const explId = await getExploitationId();
+      if (!explId || annule) return;
+      let { data, error } = await supabase
+        .from("sorties")
+        .select("id, lot, date_sortie, qte, qualite, note")
+        .eq("filiere", filiere);
+      if (error) { setChargement(false); alert("Erreur Supabase (lecture sorties) : " + error.message); return; }
+
+      // Première fois : semer les données de démo de cette filière
+      if (!data || data.length === 0) {
+        const aSemer = config.sorties.map((r) => ({
+          exploitation: explId, filiere,
+          lot: r.lot, date_sortie: r.date, qte: r.qte, qualite: r.qualite, note: r.note,
+        }));
+        const ins = await supabase.from("sorties").insert(aSemer);
+        if (ins.error) { setChargement(false); alert("Erreur Supabase (semis récoltes) : " + ins.error.message); return; }
+        ({ data, error } = await supabase
+          .from("sorties")
+          .select("id, lot, date_sortie, qte, qualite, note")
+          .eq("filiere", filiere));
+        if (error) { setChargement(false); alert("Erreur Supabase (relecture sorties) : " + error.message); return; }
+      }
+
+      if (!annule) {
+        setSorties(data || []);
+        setChargement(false);
+      }
+    })();
+    return () => { annule = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filiere]);
+
+  const enregistrer = async (nouvelle) => {
+    const explId = await getExploitationId();
+    if (!explId) return;
+    const { data, error } = await supabase
+      .from("sorties")
+      .insert({ exploitation: explId, filiere, lot: nouvelle.lot, date_sortie: nouvelle.date, qte: nouvelle.qte, qualite: nouvelle.qualite, note: nouvelle.note })
+      .select();
+    if (error) { alert("Erreur Supabase (ajouter sortie) : " + error.message); return; }
+    if (data && data[0]) setSorties([data[0], ...sorties]);
+    setShowForm(false);
+  };
+
   return (
-    <div className="pb-24">
+    <div className="pb-24 relative min-h-full">
       <TopBar title={t(config.sortiesKey)} onBack={() => nav("dashboard")} />
       <div className="px-5">
         <div className="flex gap-3 mb-5">
-          <StatCard label={t("ce_mois")} value={`${config.sorties.length} ${t("releves")}`} sub={t(config.unitesKey)} />
-          <StatCard label={t("qualite_moy")} value={config.sorties[0]?.qualite || "—"} sub={t("du_volume")} />
+          <StatCard label={t("ce_mois")} value={`${sorties.length} ${t("releves")}`} sub={t(config.unitesKey)} />
+          <StatCard label={t("qualite_moy")} value={sorties[0]?.qualite || "—"} sub={t("du_volume")} />
         </div>
+
+        {chargement && (
+          <p className="text-[13px] text-center py-6" style={{ color: "#8C8C82" }}>{t("chargement")}</p>
+        )}
 
         <p className="text-[13px] uppercase tracking-wider mb-3" style={{ color: "#24261F", fontWeight: 600, letterSpacing: "0.05em" }}>{t("historique")}</p>
         <div className="rounded-2xl overflow-hidden mb-4" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
-          {config.sorties.map((r, i) => (
-            <div key={i} className="px-4 py-3.5 flex items-center justify-between" style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
+          {sorties.length === 0 && !chargement && (
+            <p className="px-4 py-5 text-[13px] text-center" style={{ color: "#8C8C82" }}>{t("aucune_tache")}</p>
+          )}
+          {sorties.map((r, i) => (
+            <div key={r.id} className="px-4 py-3.5 flex items-center justify-between" style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
               <div>
                 <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{r.lot}</p>
-                <p className="text-[12px] mt-0.5" style={{ color: "#1F4A3D" }}>{r.date}</p>
+                <p className="text-[12px] mt-0.5" style={{ color: "#1F4A3D" }}>{r.date_sortie}</p>
               </div>
               <div className="text-right">
                 <div className="flex items-center gap-1.5 justify-end">
@@ -1580,9 +1638,75 @@ function Recoltes({ nav }) {
           ))}
         </div>
 
-        <button className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: "#24261F" }}>
+        <button onClick={() => setShowForm(true)} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: "#24261F" }}>
           <Plus size={16} color="#FAFAF7" />
           <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("enregistrer_recolte")}</span>
+        </button>
+      </div>
+      {showForm && <SortieForm onClose={() => setShowForm(false)} onSave={enregistrer} />}
+    </div>
+  );
+}
+
+function SortieForm({ onClose, onSave }) {
+  const { t } = useLang();
+  const { filiere, config } = useFiliere();
+  const lotsSupabase = ["Lot Nord", "Lot Ravine", "Lot Colline", "Lot Rivière", "Bassin A", "Bassin B", "Bassin C", "Enclos 1", "Enclos 2"];
+  const lotsDefaut = config.unites.map((u) => u.nom);
+  const lots = [...new Set([...lotsDefaut, ...lotsSupabase])];
+  const [lot, setLot] = useState(lots[0] || "");
+  const [qte, setQte] = useState("");
+  const [qualite, setQualite] = useState("AA");
+  const [note, setNote] = useState(4);
+
+  const fieldLabel = { fontSize: 11, fontWeight: 600, color: "#5C5C54", letterSpacing: "0.04em", textTransform: "uppercase" };
+  const inputStyle = { width: "100%", marginTop: 6, padding: "11px 12px", borderRadius: 12, border: "1px solid #E7E5DD", background: "#FAFAF7", fontSize: 14, color: "#24261F" };
+
+  const submit = () => {
+    if (!qte.trim()) return;
+    const now = new Date();
+    onSave({
+      lot,
+      date: now.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" }),
+      qte: qte.trim(), qualite, note,
+    });
+  };
+
+  return (
+    <div className="absolute inset-0 z-20 flex flex-col justify-end" style={{ background: "rgba(36,38,31,0.4)" }}>
+      <div className="rounded-t-3xl p-5 pb-8" style={{ background: "#FFFFFF" }}>
+        <div className="flex items-center justify-between mb-5">
+          <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>{t("enregistrer_recolte")}</h2>
+          <button onClick={onClose} className="p-1 rounded-full active:bg-black/5"><X size={20} color="#5C5C54" /></button>
+        </div>
+
+        <label style={fieldLabel}>{t("parcelle")}</label>
+        <select value={lot} onChange={(e) => setLot(e.target.value)} style={inputStyle}>
+          {lots.map((l) => <option key={l} value={l}>{l}</option>)}
+        </select>
+
+        <div className="grid grid-cols-2 gap-3 mt-3">
+          <div>
+            <label style={fieldLabel}>{t("quantite")}</label>
+            <input value={qte} onChange={(e) => setQte(e.target.value)} placeholder="ex. 340 kg" style={inputStyle} autoFocus />
+          </div>
+          <div>
+            <label style={fieldLabel}>{t("qualite_moy")}</label>
+            <input value={qualite} onChange={(e) => setQualite(e.target.value)} placeholder="AA" style={inputStyle} />
+          </div>
+        </div>
+
+        <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>{t("priorite")}</label>
+        <div className="flex gap-1.5 mt-2">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button key={n} onClick={() => setNote(n)} className="flex-1 rounded-xl py-2.5" style={{ background: note === n ? "#1F4A3D" : "#FAFAF7", border: "1px solid #E7E5DD" }}>
+              <Star size={16} fill={note === n ? "#E8A33D" : "none"} color="#E8A33D" style={{ margin: "auto", display: "block" }} />
+            </button>
+          ))}
+        </div>
+
+        <button onClick={submit} disabled={!qte.trim()} className="w-full rounded-2xl py-3.5 mt-5" style={{ background: qte.trim() ? "#1F4A3D" : "#C9C9BE" }}>
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("soumettre_archiver")}</span>
         </button>
       </div>
     </div>

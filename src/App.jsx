@@ -952,13 +952,68 @@ function CarteEcran({ nav }) {
 /* ---------------- PÉPINIÈRE ---------------- */
 function Pepiniere({ nav }) {
   const { t } = useLang();
-  const { config } = useFiliere();
-  const [lots, setLots] = useState(config.pepiniere);
+  const [lots, setLots] = useState([]);
+  const [chargement, setChargement] = useState(true);
   const [drawingFor, setDrawingFor] = useState(null);
 
-  const saveZone = (id, points) => {
-    setLots(lots.map((l) => l.id === id ? { ...l, zone: points } : l));
+  useEffect(() => {
+    let annule = false;
+    (async () => {
+      const explId = await getExploitationId();
+      if (!explId || annule) return;
+      let { data, error } = await supabase
+        .from("unites")
+        .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type")
+        .eq("filiere", "agriculture")
+        .eq("type", "pepiniere");
+      if (error) { setChargement(false); alert("Erreur Supabase (lecture pepiniere) : " + error.message); return; }
+
+      // Première fois : semer les germoirs de démo
+      if (!data || data.length === 0) {
+        const aSemer = PEPINIERE.map((u) => ({
+          filiere: "agriculture", exploitation: explId, type: "pepiniere",
+          nom: u.nom, variete: u.variete, surface: u.surface,
+          stade: u.stade, sante: u.sante, traitement: u.traitement, zone: u.zone,
+        }));
+        const ins = await supabase.from("unites").insert(aSemer);
+        if (ins.error) { setChargement(false); alert("Erreur Supabase (semis pepiniere) : " + ins.error.message); return; }
+        ({ data, error } = await supabase
+          .from("unites")
+          .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type")
+          .eq("filiere", "agriculture")
+          .eq("type", "pepiniere"));
+        if (error) { setChargement(false); alert("Erreur Supabase (relecture pepiniere) : " + error.message); return; }
+      }
+
+      if (!annule) {
+        setLots((data || []).map((u) => ({
+          ...u,
+          zone: Array.isArray(u.zone) ? u.zone : (typeof u.zone === "string" ? JSON.parse(u.zone) : null),
+        })));
+        setChargement(false);
+      }
+    })();
+    return () => { annule = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const saveZone = async (id, points) => {
     setDrawingFor(null);
+    const { error } = await supabase.from("unites").update({ zone: points }).eq("id", id);
+    if (error) { alert("Erreur Supabase (contour pepiniere) : " + error.message); return; }
+    setLots(lots.map((l) => l.id === id ? { ...l, zone: points } : l));
+  };
+
+  const ajouterLot = async () => {
+    const explId = await getExploitationId();
+    if (!explId) return;
+    const numero = lots.length + 1;
+    const { data, error } = await supabase
+      .from("unites")
+      .insert({ filiere: "agriculture", exploitation: explId, type: "pepiniere", nom: `Germoir ${numero}`, variete: "—", surface: "—", stade: "—", sante: 80, traitement: "—" })
+      .select();
+    if (error) { alert("Erreur Supabase (ajouter lot) : " + error.message); return; }
+    if (data && data[0]) setLots([...lots, data[0]]);
   };
 
   const p = lots.find((x) => x.id === drawingFor);
@@ -967,15 +1022,16 @@ function Pepiniere({ nav }) {
     <div className="pb-24 relative min-h-full">
       <TopBar title={t("titre_pepiniere")} onBack={() => nav("dashboard")} />
       <div className="px-5">
-        {lots.length === 0 && (
-          <p className="px-4 py-8 text-[13px] text-center" style={{ color: "#8C8C82" }}>{t("aucune_tache")}</p>
+        {chargement && (
+          <p className="text-[13px] text-center py-6" style={{ color: "#8C8C82" }}>{t("chargement")}</p>
         )}
+
         {lots.map((pc) => (
           <div key={pc.id} className="rounded-2xl p-4 mb-3" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}>
-                  <span style={{ fontFamily: "'Fraunces', serif", color: "#1F4A3D", fontWeight: 700, fontSize: 14 }}>{pc.id}</span>
+                  <Sprout size={18} color="#1F4A3D" />
                 </div>
                 <div>
                   <p style={{ fontFamily: "'Fraunces', serif", color: "#24261F", fontWeight: 600, fontSize: 16 }}>{pc.nom}</p>
@@ -1007,7 +1063,9 @@ function Pepiniere({ nav }) {
             </button>
           </div>
         ))}
+
         <button
+          onClick={ajouterLot}
           className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2 mt-1"
           style={{ background: "#24261F" }}
         >
@@ -1019,6 +1077,7 @@ function Pepiniere({ nav }) {
     </div>
   );
 }
+  
 
 /* ---------------- PHYTOSANITAIRE ---------------- */
 function UtilisationForm({ produits, onClose, onSave }) {

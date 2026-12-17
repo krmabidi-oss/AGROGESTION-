@@ -732,14 +732,12 @@ async function getExploitationId() {
   return data[0].id;
 }
 
-
 function Parcelles({ nav }) {
   const { t } = useLang();
   const { filiere, config } = useFiliere();
   const [unites, setUnites] = useState([]);
   const [chargement, setChargement] = useState(true);
   const [drawingFor, setDrawingFor] = useState(null);
-  const [detailsFor, setDetailsFor] = useState(null);
 
   const verger = {
     agriculture: PARCELLES,
@@ -794,7 +792,6 @@ function Parcelles({ nav }) {
     const { error } = await supabase.from("unites").update({ zone: points }).eq("id", id);
     if (error) { alert("Erreur Supabase (contour) : " + error.message); return; }
     setUnites(unites.map((p) => p.id === id ? { ...p, zone: points } : p));
-    if (detailsFor === id) setDetailsFor(id);
   };
 
   const ajouterUnite = async () => {
@@ -811,7 +808,6 @@ function Parcelles({ nav }) {
   };
 
   const p = unites.find((x) => x.id === drawingFor);
-  const d = unites.find((x) => x.id === detailsFor);
 
   return (
     <div className="pb-24 relative min-h-full">
@@ -834,15 +830,13 @@ function Parcelles({ nav }) {
         )}
 
         {unites.map((pc) => (
-          <button
-            key={pc.id}
-            onClick={() => setDetailsFor(pc.id)}
-            className="w-full text-left rounded-2xl p-4 mb-3 active:scale-[0.99] transition-transform block"
-            style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}
-          >
+          <div key={pc.id} className="rounded-2xl p-4 mb-3" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}>
+                <div
+                  className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
+                  style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}
+                >
                   <span style={{ fontFamily: "'Fraunces', serif", color: "#1F4A3D", fontWeight: 700, fontSize: 14 }}>
                     {(typeof pc.id === "string" ? pc.id.slice(-2) : "").toUpperCase()}
                   </span>
@@ -852,7 +846,10 @@ function Parcelles({ nav }) {
                   <p className="text-[12px]" style={{ color: "#1F4A3D" }}>{pc.variete}</p>
                 </div>
               </div>
-              <span className="text-[11px] px-2.5 py-1 rounded-full shrink-0" style={{ background: "#EAF2EA", color: "#1F4A3D", fontWeight: 600 }}>
+              <span
+                className="text-[11px] px-2.5 py-1 rounded-full shrink-0"
+                style={{ background: "#EAF2EA", color: "#1F4A3D", fontWeight: 600 }}
+              >
                 {pc.stade}
               </span>
             </div>
@@ -867,7 +864,18 @@ function Parcelles({ nav }) {
               <p className="text-[11px] font-semibold" style={{ color: "#24261F" }}>{pc.sante}%</p>
             </div>
             <SanteBar value={pc.sante} />
-          </button>
+
+            <button
+              onClick={() => setDrawingFor(pc.id)}
+              className="w-full rounded-xl py-2.5 mt-3 flex items-center justify-center gap-1.5"
+              style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}
+            >
+              <Pencil size={13} color="#1F4A3D" />
+              <span className="text-[12px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>
+                {pc.zone ? t("modifier_contour") : t("tracer_contour")}
+              </span>
+            </button>
+          </div>
         ))}
 
         <button
@@ -882,14 +890,6 @@ function Parcelles({ nav }) {
         </button>
       </div>
 
-      {d && !p && (
-        <DetailUnite
-          unite={d}
-          onTracer={() => setDrawingFor(d.id)}
-          onClose={() => setDetailsFor(null)}
-        />
-      )}
-
       {p && (
         <ZoneDrawer
           parcelle={p}
@@ -901,60 +901,312 @@ function Parcelles({ nav }) {
   );
 }
 
-function DetailUnite({ unite, onTracer, onClose }) {
+function CarteEcran({ nav }) {
   const { t } = useLang();
-  const ligne = (label, valeur) => (
-    <div className="flex items-center justify-between py-2.5" style={{ borderTop: "1px solid #EFEEE8" }}>
-      <span className="text-[12px]" style={{ color: "#8C8C82" }}>{label}</span>
-      <span className="text-[13px]" style={{ color: "#24261F", fontWeight: 600 }}>{valeur}</span>
+  const { config } = useFiliere();
+  const [selected, setSelected] = useState(null);
+  const p = config.unites.find((x) => x.id === selected);
+
+  return (
+    <div className="pb-24">
+      <TopBar title={t("titre_carte")} onBack={() => nav("dashboard")} />
+      <div className="px-5">
+        <FarmMap parcelles={config.unites} selectedId={selected} onSelect={setSelected} height={280} />
+
+        <p className="text-[13px] uppercase tracking-wider mt-5 mb-3" style={{ color: "#24261F", fontWeight: 600, letterSpacing: "0.05em" }}>
+          {t(config.unitesKey)}
+        </p>
+        <div className="rounded-2xl overflow-hidden" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+          {config.unites.map((pl, i) => (
+            <button
+              key={pl.id}
+              onClick={() => setSelected(pl.id === selected ? null : pl.id)}
+              className="w-full px-4 py-3 flex items-center gap-3 text-left active:bg-black/[0.02]"
+              style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none", background: selected === pl.id ? "#EAF2EA" : "transparent" }}
+            >
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}>
+                <span style={{ fontFamily: "'Fraunces', serif", color: "#1F4A3D", fontWeight: 700, fontSize: 12 }}>{pl.id}</span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-[13px]" style={{ color: "#24261F", fontWeight: 600 }}>{pl.nom}</p>
+                <p className="text-[11px]" style={{ color: "#5C5C54" }}>{pl.surface} · {pl.variete}</p>
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {p && (
+          <button
+            onClick={() => nav("parcelles")}
+            className="w-full rounded-2xl py-3 mt-3 flex items-center justify-center gap-2"
+            style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}
+          >
+            <Pencil size={14} color="#1F4A3D" />
+            <span className="text-[13px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>{t("modifier_contour")} — {p.nom}</span>
+          </button>
+        )}
+      </div>
     </div>
   );
+}
+/* ---------------- PÉPINIÈRE ---------------- */
+function Pepiniere({ nav }) {
+  const { t } = useLang();
+  const [lots, setLots] = useState([]);
+  const [chargement, setChargement] = useState(true);
+  const [drawingFor, setDrawingFor] = useState(null);
+
+  useEffect(() => {
+    let annule = false;
+    (async () => {
+      const explId = await getExploitationId();
+      if (!explId || annule) return;
+      let { data, error } = await supabase
+        .from("unites")
+        .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type")
+        .eq("filiere", "agriculture")
+        .eq("type", "pepiniere");
+      if (error) { setChargement(false); alert("Erreur Supabase (lecture pepiniere) : " + error.message); return; }
+
+      // Première fois : semer les germoirs de démo
+      if (!data || data.length === 0) {
+        const aSemer = PEPINIERE.map((u) => ({
+          filiere: "agriculture", exploitation: explId, type: "pepiniere",
+          nom: u.nom, variete: u.variete, surface: u.surface,
+          stade: u.stade, sante: u.sante, traitement: u.traitement, zone: u.zone,
+        }));
+        const ins = await supabase.from("unites").insert(aSemer);
+        if (ins.error) { setChargement(false); alert("Erreur Supabase (semis pepiniere) : " + ins.error.message); return; }
+        ({ data, error } = await supabase
+          .from("unites")
+          .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type")
+          .eq("filiere", "agriculture")
+          .eq("type", "pepiniere"));
+        if (error) { setChargement(false); alert("Erreur Supabase (relecture pepiniere) : " + error.message); return; }
+      }
+
+      if (!annule) {
+        setLots((data || []).map((u) => ({
+          ...u,
+          zone: Array.isArray(u.zone) ? u.zone : (typeof u.zone === "string" ? JSON.parse(u.zone) : null),
+        })));
+        setChargement(false);
+      }
+    })();
+    return () => { annule = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const saveZone = async (id, points) => {
+    setDrawingFor(null);
+    const { error } = await supabase.from("unites").update({ zone: points }).eq("id", id);
+    if (error) { alert("Erreur Supabase (contour pepiniere) : " + error.message); return; }
+    setLots(lots.map((l) => l.id === id ? { ...l, zone: points } : l));
+  };
+
+  const ajouterLot = async () => {
+    const explId = await getExploitationId();
+    if (!explId) return;
+    const numero = lots.length + 1;
+    const { data, error } = await supabase
+      .from("unites")
+      .insert({ filiere: "agriculture", exploitation: explId, type: "pepiniere", nom: `Germoir ${numero}`, variete: "—", surface: "—", stade: "—", sante: 80, traitement: "—" })
+      .select();
+    if (error) { alert("Erreur Supabase (ajouter lot) : " + error.message); return; }
+    if (data && data[0]) setLots([...lots, data[0]]);
+  };
+
+  const p = lots.find((x) => x.id === drawingFor);
+
+  return (
+    <div className="pb-24 relative min-h-full">
+      <TopBar title={t("titre_pepiniere")} onBack={() => nav("dashboard")} />
+      <div className="px-5">
+        {chargement && (
+          <p className="text-[13px] text-center py-6" style={{ color: "#8C8C82" }}>{t("chargement")}</p>
+        )}
+
+        {lots.map((pc) => (
+          <div key={pc.id} className="rounded-2xl p-4 mb-3" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+            <div className="flex items-start justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}>
+                  <Sprout size={18} color="#1F4A3D" />
+                </div>
+                <div>
+                  <p style={{ fontFamily: "'Fraunces', serif", color: "#24261F", fontWeight: 600, fontSize: 16 }}>{pc.nom}</p>
+                  <p className="text-[12px]" style={{ color: "#1F4A3D" }}>{pc.variete}</p>
+                </div>
+              </div>
+              <span className="text-[11px] px-2.5 py-1 rounded-full shrink-0" style={{ background: "#EAF2EA", color: "#1F4A3D", fontWeight: 600 }}>
+                {pc.stade}
+              </span>
+            </div>
+            <div className="flex items-center justify-between mt-3 text-[12px]" style={{ color: "#5C5C54" }}>
+              <span className="flex items-center gap-1"><Sprout size={12} /> {pc.surface}</span>
+              <span>{t("dernier_traitement")} : {pc.traitement}</span>
+            </div>
+            <div className="flex items-center justify-between mt-2">
+              <p className="text-[11px]" style={{ color: "#1F4A3D" }}>{t("vigueur_lot")}</p>
+              <p className="text-[11px] font-semibold" style={{ color: "#24261F" }}>{pc.sante}%</p>
+            </div>
+            <SanteBar value={pc.sante} />
+            <button
+              onClick={() => setDrawingFor(pc.id)}
+              className="w-full rounded-xl py-2.5 mt-3 flex items-center justify-center gap-1.5"
+              style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}
+            >
+              <Pencil size={13} color="#1F4A3D" />
+              <span className="text-[12px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>
+                {pc.zone ? t("modifier_contour") : t("tracer_contour")}
+              </span>
+            </button>
+          </div>
+        ))}
+
+        <button
+          onClick={ajouterLot}
+          className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2 mt-1"
+          style={{ background: "#24261F" }}
+        >
+          <Plus size={16} color="#FAFAF7" />
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("ajouter_lot_semis")}</span>
+        </button>
+      </div>
+      {p && <ZoneDrawer parcelle={p} onClose={() => setDrawingFor(null)} onSave={(points) => saveZone(p.id, points)} />}
+    </div>
+  );
+}
+  
+
+/* ---------------- PHYTOSANITAIRE ---------------- */
+function UtilisationForm({ produits, onClose, onSave }) {
+  const { t } = useLang();
+  const { config } = useFiliere();
+  const [produit, setProduit] = useState(produits[0]?.nom || "");
+  const [qte, setQte] = useState("");
+  const [lot, setLot] = useState(config.unites[0]?.nom || "");
+
+  const fieldLabel = { fontSize: 11, fontWeight: 600, color: "#5C5C54", letterSpacing: "0.04em", textTransform: "uppercase" };
+  const inputStyle = { width: "100%", marginTop: 6, padding: "11px 12px", borderRadius: 12, border: "1px solid #E7E5DD", background: "#FAFAF7", fontSize: 14, color: "#24261F" };
+
+  const submit = () => {
+    if (!qte.trim()) return;
+    const now = new Date();
+    onSave({ produit, qte: qte.trim(), lot, date: now.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" }) });
+  };
+
   return (
     <div className="absolute inset-0 z-20 flex flex-col justify-end" style={{ background: "rgba(36,38,31,0.4)" }}>
       <div className="rounded-t-3xl p-5 pb-8" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto" }}>
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 21, fontWeight: 600, color: "#24261F" }}>{unite.nom}</h2>
-            <p className="text-[12px] mt-0.5" style={{ color: "#1F4A3D" }}>{unite.variete}</p>
-          </div>
+        <div className="flex items-center justify-between mb-5">
+          <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>{t("nouvelle_utilisation")}</h2>
           <button onClick={onClose} className="p-1 rounded-full active:bg-black/5"><X size={20} color="#5C5C54" /></button>
         </div>
-
-        {unite.zone && unite.zone.length >= 3 && (
-          <div className="mb-4">
-            <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} width="100%" height={160} className="rounded-2xl" style={{ display: "block", border: "1px solid #E7E5DD" }}>
-              <TerrainBg />
-              <polygon points={polyToPoints(unite.zone)} fill="#1F4A3D" fillOpacity="0.35" stroke="#1F4A3D" strokeWidth="2" />
-            </svg>
+        <label style={fieldLabel}>{t("produit")}</label>
+        <select value={produit} onChange={(e) => setProduit(e.target.value)} style={inputStyle}>
+          {produits.map((p) => <option key={p.id} value={p.nom}>{p.nom}</option>)}
+        </select>
+        <div className="grid grid-cols-2 gap-3 mt-3">
+          <div>
+            <label style={fieldLabel}>{t("quantite_utilisee")}</label>
+            <input value={qte} onChange={(e) => setQte(e.target.value)} placeholder="ex. 1.5 L" style={inputStyle} autoFocus />
           </div>
-        )}
-
-        <div className="rounded-2xl p-4 mb-4" style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}>
-          {ligne(t(configUniteLabel()), unite.stade)}
-          {ligne(t("stat_surface"), unite.surface)}
-          {ligne(t("dernier_traitement"), unite.traitement)}
-          <div className="pt-3" style={{ borderTop: "1px solid #EFEEE8" }}>
-            <div className="flex items-center justify-between mb-1">
-              <p className="text-[11px]" style={{ color: "#1F4A3D" }}>{t("vigueur_lot")}</p>
-              <p className="text-[12px] font-semibold" style={{ color: "#24261F" }}>{unite.sante}%</p>
-            </div>
-            <SanteBar value={unite.sante} />
+          <div>
+            <label style={fieldLabel}>{t(config.uniteKey)}</label>
+            <select value={lot} onChange={(e) => setLot(e.target.value)} style={inputStyle}>
+              {config.unites.map((u) => <option key={u.id} value={u.nom}>{u.nom}</option>)}
+            </select>
           </div>
         </div>
-
-        <button onClick={onTracer} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: "#1F4A3D" }}>
-          <Pencil size={16} color="#FAFAF7" />
-          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>
-            {unite.zone ? t("modifier_contour") : t("tracer_contour")}
-          </span>
+        <button onClick={submit} disabled={!qte.trim()} className="w-full rounded-2xl py-3.5 mt-5" style={{ background: qte.trim() ? "#1F4A3D" : "#C9C9BE" }}>
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("enregistrer_utilisation")}</span>
         </button>
       </div>
     </div>
   );
 }
 
-function configUniteLabel() {
-  return "unite_parcelle";
+function Phytosanitaire({ nav }) {
+  const { t } = useLang();
+  const { config } = useFiliere();
+  const [produits, setProduits] = useState(config.phyto);
+  const [historique, setHistorique] = useState(config.utilisationsPhyto);
+  const [showForm, setShowForm] = useState(false);
+
+  const enregistrer = (u) => {
+    setHistorique([u, ...historique]);
+    setProduits(produits.map((p) => {
+      if (p.nom !== u.produit) return p;
+      const valeur = parseFloat(u.qte.replace(",", "."));
+      if (isNaN(valeur)) return p;
+      return { ...p, stock: Math.max(0, +(p.stock - valeur).toFixed(2)) };
+    }));
+    setShowForm(false);
+  };
+
+  const aRacheter = produits.filter((p) => p.stock <= p.seuil);
+
+  return (
+    <div className="pb-24 relative min-h-full">
+      <TopBar title={t("titre_phyto")} onBack={() => nav("dashboard")} />
+      <div className="px-5">
+        <div className="flex gap-3 mb-5">
+          <StatCard label={t("stock_produits")} value={produits.length} />
+          <StatCard label={t("a_racheter")} value={aRacheter.length} sub={aRacheter.length > 0 ? t("statut_bas") : t("statut_ok")} accent={aRacheter.length > 0 ? "#B8792A" : "#1F4A3D"} />
+        </div>
+
+        {aRacheter.length > 0 && (
+          <div className="rounded-2xl p-4 mb-5" style={{ background: "#FBEEDD" }}>
+            <p className="text-[12px]" style={{ color: "#B8792A", fontWeight: 600 }}>{t("a_racheter")}</p>
+            <p className="text-[13px] mt-1" style={{ color: "#B8792A" }}>{aRacheter.map((p) => p.nom).join(" · ")}</p>
+          </div>
+        )}
+
+        <p className="text-[13px] uppercase tracking-wider mb-3" style={{ color: "#24261F", fontWeight: 600, letterSpacing: "0.05em" }}>{t("stock_produits")}</p>
+        <div className="rounded-2xl overflow-hidden mb-5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+          {produits.length === 0 && <p className="px-4 py-5 text-[13px] text-center" style={{ color: "#8C8C82" }}>{t("aucun_produit")}</p>}
+          {produits.map((p, i) => {
+            const bas = p.stock <= p.seuil;
+            return (
+              <div key={p.id} className="px-4 py-3.5" style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
+                <div className="flex items-center justify-between">
+                  <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{p.nom}</p>
+                  <span className="text-[11px] px-2 py-0.5 rounded-full shrink-0" style={{ background: bas ? "#FBEEDD" : "#EAF2EA", color: bas ? "#B8792A" : "#1F4A3D", fontWeight: 600 }}>
+                    {bas ? t("statut_bas") : t("statut_ok")}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between mt-1.5 text-[12px]" style={{ color: "#5C5C54" }}>
+                  <span>{t("stock_disponible")} : {p.stock} {p.unite}</span>
+                  <span>{t("seuil_alerte")} : {p.seuil} {p.unite}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <p className="text-[13px] uppercase tracking-wider mb-3" style={{ color: "#24261F", fontWeight: 600, letterSpacing: "0.05em" }}>{t("historique_utilisations")}</p>
+        <div className="rounded-2xl overflow-hidden mb-5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+          {historique.length === 0 && <p className="px-4 py-5 text-[13px] text-center" style={{ color: "#8C8C82" }}>{t("aucun_produit")}</p>}
+          {historique.map((h, i) => (
+            <div key={i} className="px-4 py-3 flex items-center justify-between" style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
+              <div>
+                <p className="text-[13px]" style={{ color: "#24261F", fontWeight: 600 }}>{h.produit}</p>
+                <p className="text-[11px] mt-0.5" style={{ color: "#8C8C82" }}>{h.date} · {t("utilise_sur")} {h.lot}</p>
+              </div>
+              <span className="text-[13px] shrink-0 ml-3" style={{ color: "#1F4A3D", fontWeight: 600 }}>{h.qte}</span>
+            </div>
+          ))}
+        </div>
+
+        <button onClick={() => setShowForm(true)} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: "#1F4A3D" }}>
+          <Plus size={16} color="#FAFAF7" />
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("enregistrer_utilisation")}</span>
+        </button>
+      </div>
+      {showForm && <UtilisationForm produits={produits} onClose={() => setShowForm(false)} onSave={enregistrer} />}
+    </div>
+  );
 }
 
 /* ---------------- BOUTIQUE ---------------- */

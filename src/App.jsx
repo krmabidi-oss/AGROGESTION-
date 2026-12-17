@@ -900,7 +900,118 @@ function Parcelles({ nav }) {
     </div>
   );
 }
+const MAP_W = 260, MAP_H = 260;
 
+function polyToPoints(zone) {
+  return zone.map(([x, y]) => `${x},${y}`).join(" ");
+}
+function polyCentroid(zone) {
+  const x = zone.reduce((s, p) => s + p[0], 0) / zone.length;
+  const y = zone.reduce((s, p) => s + p[1], 0) / zone.length;
+  return [x, y];
+}
+
+function TerrainBg() {
+  return (
+    <>
+      <defs>
+        <linearGradient id="terrain" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#DDE7D6" />
+          <stop offset="100%" stopColor="#C9D9BE" />
+        </linearGradient>
+      </defs>
+      <rect width={MAP_W} height={MAP_H} fill="url(#terrain)" />
+      <path d="M0,90 Q70,70 140,95 T260,80" stroke="#B9CBAD" strokeWidth="2" fill="none" opacity="0.6" />
+      <path d="M0,170 Q90,150 180,175 T260,160" stroke="#B9CBAD" strokeWidth="2" fill="none" opacity="0.6" />
+      <path d="M200,0 Q230,60 210,120 T230,260" stroke="#A8C0E0" strokeWidth="3" fill="none" opacity="0.4" />
+    </>
+  );
+}
+
+function ZoneDrawer({ parcelle, onClose, onSave }) {
+  const { t } = useLang();
+  const [points, setPoints] = useState(parcelle.zone || []);
+
+  const addPoint = (e) => {
+    const svg = e.currentTarget;
+    const rect = svg.getBoundingClientRect();
+    const x = Math.round(((e.clientX - rect.left) / rect.width) * MAP_W);
+    const y = Math.round(((e.clientY - rect.top) / rect.height) * MAP_H);
+    setPoints([...points, [x, y]]);
+  };
+  const undo = () => setPoints(points.slice(0, -1));
+  const reset = () => setPoints([]);
+
+  return (
+    <div className="absolute inset-0 z-20 flex flex-col" style={{ background: "#FAFAF7" }}>
+      <div className="flex items-center justify-between px-5 pt-6 pb-3">
+        <button onClick={onClose} className="p-1.5 -ml-1.5 rounded-full active:bg-black/5">
+          <ChevronLeft size={22} color="#24261F" />
+        </button>
+        <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 17, fontWeight: 600, color: "#24261F" }}>
+          {t("tracer_titre")} — {parcelle.nom}
+        </h2>
+        <div className="w-8" />
+      </div>
+      <div className="px-5">
+        <p className="text-[12px] mb-3" style={{ color: "#5C5C54" }}>
+          {t("tracer_instruction")}
+        </p>
+        <svg
+          viewBox={`0 0 ${MAP_W} ${MAP_H}`}
+          width="100%"
+          height={300}
+          className="rounded-2xl"
+          style={{ display: "block", border: "1px solid #E7E5DD", touchAction: "none" }}
+          onClick={addPoint}
+        >
+          <TerrainBg />
+          {points.length > 1 && (
+            <polygon points={polyToPoints(points)} fill="#1F4A3D" fillOpacity="0.3" stroke="#1F4A3D" strokeWidth="2" />
+          )}
+          {points.map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r={5} fill="#FAFAF7" stroke="#1F4A3D" strokeWidth="2.5} />
+          ))}
+        </svg>
+
+        <div className="flex gap-2 mt-4">
+          <button
+            onClick={undo}
+            disabled={!points.length}
+            className="flex-1 rounded-xl py-2.5 flex items-center justify-center gap-1.5"
+            style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", opacity: points.length ? 1 : 0.5 }}
+          >
+            <Undo2 size={14} color="#5C5C54" />
+            <span className="text-[13px]" style={{ color: "#5C5C54", fontWeight: 600 }}>{t("annuler_point")}</span>
+          </button>
+          <button
+            onClick={reset}
+            disabled={!points.length}
+            className="flex-1 rounded-xl py-2.5"
+            style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", opacity: points.length ? 1 : 0.5 }}
+          >
+            <span className="text-[13px]" style={{ color: "#5C5C54", fontWeight: 600 }}>{t("effacer")}</span>
+          </button>
+        </div>
+
+        <button
+          onClick={() => onSave(points)}
+          disabled={points.length < 3}
+          className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2 mt-4"
+          style={{ background: points.length >= 3 ? "#1F4A3D" : "#C9C9BE" }}
+        >
+          <Check size={16} color="#FAFAF7" />
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>
+            {t("enregistrer_contour")} {points.length > 0 && `(${points.length})`}
+          </span>
+        </button>
+        {points.length > 0 && points.length < 3 && (
+          <p className="text-[11px] text-center mt-2" style={{ color: "#8C8C82" }}>{3 - points.length} {t("points_min")}</p>
+        )}
+      </div>
+    </div>
+  );
+}
 function CarteEcran({ nav }) {
   const { t } = useLang();
   const { config } = useFiliere();

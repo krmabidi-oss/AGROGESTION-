@@ -259,7 +259,7 @@ const T = {
   description_annonce: { fr: "Description", en: "Description", ln: "Molimboli", sw: "Maelezo", kg: "Nsasilu", lu: "Buendeledi" },
   prix: { fr: "Prix", en: "Price", ln: "Ntalo", sw: "Bei", kg: "Ntalu", lu: "Mushinga" },
   categorie: { fr: "Catégorie", en: "Category", ln: "Lolenge", sw: "Aina", kg: "Mutindu", lu: "Mushindu" },
-  cat_outils: { fr:  cat_outils: { fr: "Outils & matériel", en: "Tools & equipment", ln: "Bisáleli", sw: "Vifaa na zana", kg: "Bisadilu", lu: "Bikanku ne bilongo" },
+  cat_outils: { fr: "Outils & matériel", en: "Tools & equipment", ln: "Bisáleli", sw: "Vifaa na zana", kg: "Bisadilu", lu: "Bikanku ne bilongo" },
   cat_animaux: { fr: "Animaux", en: "Animals", ln: "Banyama", sw: "Wanyama", kg: "Bibulu", lu: "Banyama" },
   cat_recoltes: { fr: "Produits agricoles", en: "Farm produce", ln: "Biloko ya bilanga", sw: "Mazao ya shamba", kg: "Bima bia bilanga", lu: "Bintu bia bulimi" },
   cat_vehicules: { fr: "Véhicules & transport", en: "Vehicles & transport", ln: "Milóto na komema", sw: "Magari na usafiri", kg: "Makalu ye ntwadulu", lu: "Makalu ne bukumbaji" },

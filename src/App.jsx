@@ -739,7 +739,6 @@ function Parcelles({ nav }) {
   const [chargement, setChargement] = useState(true);
   const [drawingFor, setDrawingFor] = useState(null);
 
-  // Colonnes de la table `unites` : filiere, nom, variete, surface, stade, sante, traitement, zone
   const verger = {
     agriculture: PARCELLES,
     pisciculture: BASSINS,
@@ -756,24 +755,22 @@ function Parcelles({ nav }) {
     (async () => {
       const explId = await getExploitationId();
       if (!explId || annule) return;
-      // Lire les unités de cette filière dans Supabase
       let { data, error } = await supabase
         .from("unites")
-        .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere")
+        .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation")
         .eq("filiere", filiere);
       if (error) { setChargement(false); alert("Erreur Supabase (lecture unites) : " + error.message); return; }
 
-      // Première fois : semer les données de démonstration de cette filière
       if (!data || data.length === 0) {
         const aSemer = verger[filiere].map((u) => ({
-          filiere, nom: u.nom, variete: u.variete, surface: u.surface,
+          filiere, exploitation: explId, nom: u.nom, variete: u.variete, surface: u.surface,
           stade: u.stade, sante: u.sante, traitement: u.traitement, zone: u.zone,
         }));
         const ins = await supabase.from("unites").insert(aSemer);
         if (ins.error) { setChargement(false); alert("Erreur Supabase (semis démo) : " + ins.error.message); return; }
         ({ data, error } = await supabase
           .from("unites")
-          .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere")
+          .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation")
           .eq("filiere", filiere));
         if (error) { setChargement(false); alert("Erreur Supabase (relecture) : " + error.message); return; }
       }
@@ -798,11 +795,13 @@ function Parcelles({ nav }) {
   };
 
   const ajouterUnite = async () => {
+    const explId = await getExploitationId();
+    if (!explId) return;
     const numero = unites.length + 1;
     const nom = `${suffixeNouveau[filiere]} ${numero}`;
     const { data, error } = await supabase
       .from("unites")
-      .insert({ filiere, nom, variete: "—", surface: "—", stade: "—", sante: 80, traitement: "—" })
+      .insert({ filiere, exploitation: explId, nom, variete: "—", surface: "—", stade: "—", sante: 80, traitement: "—" })
       .select();
     if (error) { alert("Erreur Supabase (ajouter unite) : " + error.message); return; }
     if (data && data[0]) setUnites([...unites, data[0]]);
@@ -898,150 +897,6 @@ function Parcelles({ nav }) {
           onSave={(points) => saveZone(p.id, points)}
         />
       )}
-    </div>
-  );
-}
-
-/* ---------------- CARTE (SVG, terrain stylisé) ---------------- */
-const MAP_W = 260, MAP_H = 260;
-
-function polyToPoints(zone) {
-  return zone.map(([x, y]) => `${x},${y}`).join(" ");
-}
-function polyCentroid(zone) {
-  const x = zone.reduce((s, p) => s + p[0], 0) / zone.length;
-  const y = zone.reduce((s, p) => s + p[1], 0) / zone.length;
-  return [x, y];
-}
-
-function TerrainBg() {
-  return (
-    <>
-      <defs>
-        <linearGradient id="terrain" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#DDE7D6" />
-          <stop offset="100%" stopColor="#C9D9BE" />
-        </linearGradient>
-      </defs>
-      <rect width={MAP_W} height={MAP_H} fill="url(#terrain)" />
-      <path d="M0,90 Q70,70 140,95 T260,80" stroke="#B9CBAD" strokeWidth="2" fill="none" opacity="0.6" />
-      <path d="M0,170 Q90,150 180,175 T260,160" stroke="#B9CBAD" strokeWidth="2" fill="none" opacity="0.6" />
-      <path d="M200,0 Q230,60 210,120 T230,260" stroke="#A8C0E0" strokeWidth="3" fill="none" opacity="0.4" />
-    </>
-  );
-}
-
-function FarmMap({ parcelles, selectedId, onSelect, height = 260 }) {
-  const colors = ["#1F4A3D", "#E8A33D", "#5C7CBA", "#B8792A"];
-  return (
-    <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} width="100%" height={height} className="rounded-2xl" style={{ display: "block" }}>
-      <TerrainBg />
-      {parcelles.map((p, i) => {
-        if (!p.zone || p.zone.length < 3) return null;
-        const active = selectedId === p.id;
-        const [cx, cy] = polyCentroid(p.zone);
-        const color = colors[i % colors.length];
-        return (
-          <g key={p.id} onClick={() => onSelect && onSelect(p.id)} style={{ cursor: onSelect ? "pointer" : "default" }}>
-            <polygon
-              points={polyToPoints(p.zone)}
-              fill={color}
-              fillOpacity={active ? 0.45 : 0.28}
-              stroke={color}
-              strokeWidth={active ? 3 : 1.5}
-            />
-            <circle cx={cx} cy={cy} r={11} fill="#FFFFFF" stroke={color} strokeWidth={2} />
-            <text x={cx} y={cy + 4} textAnchor="middle" fontSize="10" fontWeight="700" fill={color} fontFamily="Inter, sans-serif">
-              {p.nom}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-function ZoneDrawer({ parcelle, onClose, onSave }) {
-  const { t } = useLang();
-  const [points, setPoints] = useState(parcelle.zone || []);
-
-  const addPoint = (e) => {
-    const svg = e.currentTarget;
-    const rect = svg.getBoundingClientRect();
-    const x = Math.round(((e.clientX - rect.left) / rect.width) * MAP_W);
-    const y = Math.round(((e.clientY - rect.top) / rect.height) * MAP_H);
-    setPoints([...points, [x, y]]);
-  };
-  const undo = () => setPoints(points.slice(0, -1));
-  const reset = () => setPoints([]);
-
-  return (
-    <div className="absolute inset-0 z-20 flex flex-col" style={{ background: "#FAFAF7" }}>
-      <div className="flex items-center justify-between px-5 pt-6 pb-3">
-        <button onClick={onClose} className="p-1.5 -ml-1.5 rounded-full active:bg-black/5">
-          <ChevronLeft size={22} color="#24261F" />
-        </button>
-        <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 17, fontWeight: 600, color: "#24261F" }}>
-          {t("tracer_titre")} — {parcelle.nom}
-        </h2>
-        <div className="w-8" />
-      </div>
-      <div className="px-5">
-        <p className="text-[12px] mb-3" style={{ color: "#5C5C54" }}>
-          {t("tracer_instruction")}
-        </p>
-        <svg
-          viewBox={`0 0 ${MAP_W} ${MAP_H}`}
-          width="100%"
-          height={300}
-          className="rounded-2xl"
-          style={{ display: "block", border: "1px solid #E7E5DD", touchAction: "none" }}
-          onClick={addPoint}
-        >
-          <TerrainBg />
-          {points.length > 1 && (
-            <polygon points={polyToPoints(points)} fill="#1F4A3D" fillOpacity="0.3" stroke="#1F4A3D" strokeWidth="2" />
-          )}
-          {points.map(([x, y], i) => (
-            <circle key={i} cx={x} cy={y} r={5} fill="#FAFAF7" stroke="#1F4A3D" strokeWidth={2.5} />
-          ))}
-        </svg>
-
-        <div className="flex gap-2 mt-4">
-          <button
-            onClick={undo}
-            disabled={!points.length}
-            className="flex-1 rounded-xl py-2.5 flex items-center justify-center gap-1.5"
-            style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", opacity: points.length ? 1 : 0.5 }}
-          >
-            <Undo2 size={14} color="#5C5C54" />
-            <span className="text-[13px]" style={{ color: "#5C5C54", fontWeight: 600 }}>{t("annuler_point")}</span>
-          </button>
-          <button
-            onClick={reset}
-            disabled={!points.length}
-            className="flex-1 rounded-xl py-2.5"
-            style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", opacity: points.length ? 1 : 0.5 }}
-          >
-            <span className="text-[13px]" style={{ color: "#5C5C54", fontWeight: 600 }}>{t("effacer")}</span>
-          </button>
-        </div>
-
-        <button
-          onClick={() => onSave(points)}
-          disabled={points.length < 3}
-          className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2 mt-4"
-          style={{ background: points.length >= 3 ? "#1F4A3D" : "#C9C9BE" }}
-        >
-          <Check size={16} color="#FAFAF7" />
-          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>
-            {t("enregistrer_contour")} {points.length > 0 && `(${points.length})`}
-          </span>
-        </button>
-        {points.length > 0 && points.length < 3 && (
-          <p className="text-[11px] text-center mt-2" style={{ color: "#8C8C82" }}>{3 - points.length} {t("points_min")}</p>
-        )}
-      </div>
     </div>
   );
 }

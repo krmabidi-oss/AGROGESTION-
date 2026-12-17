@@ -2055,7 +2055,6 @@ function RapportForm({ onClose, onSave }) {
     </div>
   );
 }
-
 function Rapports({ nav }) {
   const { t, lang } = useLang();
   const [rapports, setRapports] = useState(RAPPORTS_INIT);
@@ -2078,9 +2077,247 @@ function Rapports({ nav }) {
       <div className="px-5">
         <div className="flex gap-3 mb-5">
           <StatCard label={t("ce_mois")} value={rapports.length} sub={t("archives")} />
-          <StatCard label={t("aujourdhui")} value={rapports.filter(r => r.date === new Date().toLocaleDateString(locale, { day: "2-digit", month: "long", year: "numeric" })).length} sub={t("soumis")} />
+          <StatCard label={t("aujourdhui")} value={rapports.filter((r) => r.date === new Date().toLocaleDateString(locale, { day: "2-digit", month: "long", year: "numeric" })).length} sub={t("soumis")} />
         </div>
 
         {Object.entries(groupes).map(([date, items]) => (
           <div key={date} className="mb-5">
-            <div className="
+            <div className="flex items-center gap-2 mb-2">
+              <Calendar size={13} color="#1F4A3D" />
+              <p className="text-[13px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>{date}</p>
+            </div>
+            <div className="rounded-2xl overflow-hidden" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+              {items.map((r, i) => {
+                const open = expanded === r.id;
+                return (
+                  <div key={r.id} style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
+                    <button onClick={() => setExpanded(open ? null : r.id)} className="w-full px-4 py-3.5 text-left active:bg-black/[0.02]">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{r.auteur} · {r.lot}</p>
+                          <p className="text-[12px] mt-0.5 truncate" style={{ color: "#5C5C54" }}>{r.tache} · {r.heure}</p>
+                        </div>
+                        <ChevronRight size={16} color="#8C8C82" style={{ transform: open ? "rotate(90deg)" : "none" }} />
+                      </div>
+                    </button>
+                    {open && (
+                      <div className="px-4 pb-4">
+                        <p className="text-[13px] leading-relaxed" style={{ color: "#3D3D3A" }}>{r.observation}</p>
+                        {r.medias.length > 0 && (
+                          <div className="flex gap-2 mt-3">
+                            {r.medias.map((m, mi) => (
+                              <div key={mi} className="w-14 h-14 rounded-lg flex items-center justify-center" style={{ background: "#EAF2EA" }}>
+                                {m.type === "photo" ? <Camera size={18} color="#1F4A3D" /> : <Video size={18} color="#1F4A3D" />}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+
+        <button onClick={() => setShowForm(true)} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: "#1F4A3D" }}>
+          <Plus size={16} color="#FAFAF7" />
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("nouveau_rapport")}</span>
+        </button>
+      </div>
+      {showForm && <RapportForm onClose={() => setShowForm(false)} onSave={ajouter} />}
+    </div>
+  );
+}
+
+/* ---------------- ABONNEMENT ---------------- */
+function Abonnement({ nav, statut, setStatut }) {
+  const { t } = useLang();
+  const [offre, setOffre] = useState("annuel");
+
+  if (statut.proprietaire) {
+    return (
+      <div className="pb-24">
+        <TopBar title={t("compte")} onBack={() => nav("dashboard")} />
+        <div className="px-5">
+          <div className="rounded-2xl p-5 mb-4" style={{ background: "#1F4A3D" }}>
+            <CheckCircle2 size={28} color="#E8A33D" />
+            <p className="text-[18px] mt-3" style={{ fontFamily: "'Fraunces', serif", color: "#FAFAF7", fontWeight: 600 }}>{t("statut_proprietaire_actif")}</p>
+            <p className="text-[12px] mt-1" style={{ color: "#B9D3C4" }}>{t("proprietaire_note")}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pb-24">
+      <TopBar title={t("compte")} onBack={() => nav("dashboard")} />
+      <div className="px-5">
+        {!statut.actif ? (
+          <div className="rounded-2xl p-4 mb-5" style={{ background: "#FBEEDD" }}>
+            <p className="text-[13px]" style={{ color: "#B8792A", fontWeight: 600 }}>{t("essai_expire")}</p>
+            <p className="text-[12px] mt-1" style={{ color: "#B8792A" }}>{t("abonnez_vous")}</p>
+          </div>
+        ) : (
+          <div className="rounded-2xl p-4 mb-5 flex items-center gap-3" style={{ background: "#EAF2EA" }}>
+            <Calendar size={18} color="#1F4A3D" />
+            <p className="text-[13px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>
+              {statut.joursRestants} {t("essai_restant")}
+            </p>
+          </div>
+        )}
+
+        <button
+          onClick={() => { const s = { ...statut, proprietaire: true }; setStatut(s); }}
+          className="w-full rounded-2xl p-4 mb-5 flex items-center justify-between text-left"
+          style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}
+        >
+          <div className="flex items-center gap-3">
+            <UserCircle size={22} color="#1F4A3D" />
+            <div>
+              <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{t("compte_proprietaire")}</p>
+              <p className="text-[12px] mt-0.5" style={{ color: "#5C5C54" }}>{t("proprietaire_desc")}</p>
+            </div>
+          </div>
+          <ChevronRight size={16} color="#8C8C82" />
+        </button>
+
+        <p className="text-[13px] uppercase tracking-wider mb-3" style={{ color: "#24261F", fontWeight: 600, letterSpacing: "0.05em" }}>{t("choisir_offre")}</p>
+        <div className="grid grid-cols-2 gap-3 mb-4">
+          <button onClick={() => setOffre("mensuel")} className="rounded-2xl p-4 text-left" style={{ background: offre === "mensuel" ? "#1F4A3D" : "#FFFFFF", border: `1.5px solid ${offre === "mensuel" ? "#1F4A3D" : "#E7E5DD"}` }}>
+            <p className="text-[13px]" style={{ color: offre === "mensuel" ? "#FAFAF7" : "#24261F", fontWeight: 600 }}>{t("offre_mensuelle")}</p>
+            <p className="mt-2" style={{ fontFamily: "'Fraunces', serif", fontSize: 24, fontWeight: 700, color: offre === "mensuel" ? "#FAFAF7" : "#24261F" }}>1$<span style={{ fontSize: 12, fontWeight: 500 }}> {t("par_mois")}</span></p>
+          </button>
+          <button onClick={() => setOffre("annuel")} className="rounded-2xl p-4 text-left relative" style={{ background: offre === "annuel" ? "#1F4A3D" : "#FFFFFF", border: `1.5px solid ${offre === "annuel" ? "#1F4A3D" : "#E7E5DD"}` }}>
+            <span className="text-[9px] px-2 py-0.5 rounded-full absolute top-3 right-3" style={{ background: "#E8A33D", color: "#24261F", fontWeight: 700 }}>{t("economie")}</span>
+            <p className="text-[13px]" style={{ color: offre === "annuel" ? "#FAFAF7" : "#24261F", fontWeight: 600 }}>{t("offre_annuelle")}</p>
+            <p className="mt-2" style={{ fontFamily: "'Fraunces', serif", fontSize: 24, fontWeight: 700, color: offre === "annuel" ? "#FAFAF7" : "#24261F" }}>12$<span style={{ fontSize: 12, fontWeight: 500 }}> {t("par_an")}</span></p>
+          </button>
+        </div>
+
+        <div className="rounded-2xl p-4 mb-5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+          <p className="text-[13px] uppercase tracking-wider mb-3" style={{ color: "#24261F", fontWeight: 600, letterSpacing: "0.05em" }}>{t("fonctionnalites_incluses")}</p>
+          {[t("f_parcelles"), t("f_rapports"), t("f_equipe"), t("f_meteo")].map((f, i) => (
+            <div key={i} className="flex items-center gap-2.5 mb-2.5">
+              <CheckCircle2 size={15} color="#1F4A3D" />
+              <p className="text-[13px]" style={{ color: "#3D3D3A" }}>{f}</p>
+            </div>
+          ))}
+          <p className="text-[11px]" style={{ color: "#8C8C82" }}>{t("paiement_securise")}</p>
+        </div>
+
+        <button
+          onClick={() => { const s = { ...statut, actif: true, plan: offre, expire: false }; setStatut(s); }}
+          className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2"
+          style={{ background: "#24261F" }}
+        >
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("sabonner")}</span>
+        </button>
+        <p className="text-[11px] text-center mt-3" style={{ color: "#C9C9BE" }}>{t("simulation_note")}</p>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- SÉLECTEURS ---------------- */
+function LangueButton() {
+  const { lang, setLang, t } = useLang();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button onClick={() => setOpen(true)} className="px-2.5 py-1.5 rounded-full flex items-center gap-1.5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+        <Globe size={13} color="#1F4A3D" />
+        <span className="text-[11px]" style={{ color: "#24261F", fontWeight: 600 }}>{lang.toUpperCase()}</span>
+      </button>
+      {open && (
+        <div className="absolute inset-0 z-30 flex flex-col justify-end" style={{ background: "rgba(36,38,31,0.4)" }}>
+          <div className="rounded-t-3xl p-5 pb-8" style={{ background: "#FFFFFF" }}>
+            <div className="flex items-center justify-between mb-4">
+              <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>{t("choisir_langue")}</h2>
+              <button onClick={() => setOpen(false)} className="p-1 rounded-full active:bg-black/5"><X size={20} color="#5C5C54" /></button>
+            </div>
+            {LANGUES.map((l) => (
+              <button
+                key={l.code}
+                onClick={() => { setLang(l.code); setOpen(false); }}
+                className="w-full rounded-xl px-4 py-3 mb-2 flex items-center justify-between"
+                style={{ background: lang === l.code ? "#EAF2EA" : "#FAFAF7", border: `1px solid ${lang === l.code ? "#1F4A3D" : "#E7E5DD"}` }}
+              >
+                <div className="text-left">
+                  <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{l.label}</p>
+                  <p className="text-[11px]" style={{ color: "#8C8C82" }}>{l.pays}</p>
+                </div>
+                {lang === l.code && <CheckCircle2 size={18} color="#1F4A3D" />}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function FiliereSelector() {
+  const { t } = useLang();
+  const { filiere, setFiliere } = useFiliere();
+  return (
+    <>
+      <div className="flex gap-2 mb-4 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
+        {Object.keys(FILIERES_CONFIG).map((f) => {
+          const cfg = FILIERES_CONFIG[f];
+          const Icon = cfg.icon;
+          const actif = filiere === f;
+          return (
+            <button key={f} onClick={() => setFiliere(f)} className="px-3.5 py-2 rounded-full flex items-center gap-1.5 shrink-0" style={{ background: actif ? "#1F4A3D" : "#FFFFFF", border: `1px solid ${actif ? "#1F4A3D" : "#E7E5DD"}` }}>
+              <Icon size={14} color={actif ? "#FAFAF7" : "#1F4A3D"} />
+              <span className="text-[12px]" style={{ color: actif ? "#FAFAF7" : "#24261F", fontWeight: 600 }}>{t(cfg.labelKey)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+/* ---------------- APPLICATION PRINCIPALE ---------------- */
+function App() {
+  const [lang, setLang] = useState(detectLangue());
+  const [filiere, setFiliere] = useState("agriculture");
+  const [screen, setScreen] = useState("dashboard");
+  const [statut, setStatut] = useState({ actif: true, plan: null, proprietaire: false, expire: false, joursRestants: 7 });
+
+  const config = FILIERES_CONFIG[filiere];
+  const t = (key) => tr(key, lang);
+
+  const screens = {
+    dashboard: () => <Dashboard nav={setScreen} statut={statut} />,
+    parcelles: () => <Parcelles nav={setScreen} />,
+    carte: () => <CarteEcran nav={setScreen} />,
+    pepiniere: () => <Pepiniere nav={setScreen} />,
+    recoltes: () => <Recoltes nav={setScreen} />,
+    employes: () => <Employes nav={setScreen} />,
+    taches: () => <Taches nav={setScreen} />,
+    meteo: () => <Meteo nav={setScreen} />,
+    rapports: () => <Rapports nav={setScreen} />,
+    abonnement: () => <Abonnement nav={setScreen} statut={statut} setStatut={setStatut} />,
+    phyto: () => <Phytosanitaire nav={setScreen} />,
+    inventaire: () => <Inventaire nav={setScreen} />,
+    boutique: () => <Boutique nav={setScreen} />,
+  };
+
+  const Screen = screens[screen] || screens.dashboard;
+
+  return (
+    <LangContext.Provider value={{ lang, setLang, t }}>
+      <FiliereContext.Provider value={{ filiere, setFiliere, config }}>
+        <div className="min-h-screen" style={{ background: "#FAFAF7", fontFamily: "Inter, sans-serif" }}>
+          <Screen />
+        </div>
+      </FiliereContext.Provider>
+    </LangContext.Provider>
+  );
+}
+
+export default App;

@@ -927,7 +927,6 @@ function TerrainBg() {
     </>
   );
 }
-
 function ZoneDrawer({ parcelle, onClose, onSave }) {
   const { t } = useLang();
   const [points, setPoints] = useState(parcelle.zone || []);
@@ -939,8 +938,6 @@ function ZoneDrawer({ parcelle, onClose, onSave }) {
     const y = Math.round(((e.clientY - rect.top) / rect.height) * MAP_H);
     setPoints([...points, [x, y]]);
   };
-  const undo = () => setPoints(points.slice(0, -1));
-  const reset = () => setPoints([]);
 
   return (
     <div className="absolute inset-0 z-20 flex flex-col" style={{ background: "#FAFAF7" }}>
@@ -954,53 +951,27 @@ function ZoneDrawer({ parcelle, onClose, onSave }) {
         <div className="w-8" />
       </div>
       <div className="px-5">
-        <p className="text-[12px] mb-3" style={{ color: "#5C5C54" }}>
-          {t("tracer_instruction")}
-        </p>
-        <svg
-          viewBox={`0 0 ${MAP_W} ${MAP_H}`}
-          width="100%"
-          height={300}
-          className="rounded-2xl"
-          style={{ display: "block", border: "1px solid #E7E5DD", touchAction: "none" }}
-          onClick={addPoint}
-        >
+        <p className="text-[12px] mb-3" style={{ color: "#5C5C54" }}>{t("tracer_instruction")}</p>
+        <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} width="100%" height={300} className="rounded-2xl" style={{ display: "block", border: "1px solid #E7E5DD", touchAction: "none" }} onClick={addPoint}>
           <TerrainBg />
           {points.length > 1 && (
             <polygon points={polyToPoints(points)} fill="#1F4A3D" fillOpacity="0.3" stroke="#1F4A3D" strokeWidth="2" />
           )}
           {points.map(([x, y], i) => (
-            <circle key={i} cx={x} cy={y} r={5} fill="#FAFAF7" stroke="#1F4A3D" strokeWidth="2.5} />
+            <circle key={i} cx={x} cy={y} r={5} fill="#FAFAF7" stroke="#1F4A3D" strokeWidth={2.5} />
           ))}
         </svg>
 
         <div className="flex gap-2 mt-4">
-          <button
-            onClick={undo}
-            disabled={!points.length}
-            className="flex-1 rounded-xl py-2.5 flex items-center justify-center gap-1.5"
-            style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", opacity: points.length ? 1 : 0.5 }}
-          >
-            <Undo2 size={14} color="#5C5C54" />
+          <button onClick={() => setPoints(points.slice(0, -1))} className="flex-1 rounded-xl py-2.5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
             <span className="text-[13px]" style={{ color: "#5C5C54", fontWeight: 600 }}>{t("annuler_point")}</span>
           </button>
-          <button
-            onClick={reset}
-            disabled={!points.length}
-            className="flex-1 rounded-xl py-2.5"
-            style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", opacity: points.length ? 1 : 0.5 }}
-          >
+          <button onClick={() => setPoints([])} className="flex-1 rounded-xl py-2.5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
             <span className="text-[13px]" style={{ color: "#5C5C54", fontWeight: 600 }}>{t("effacer")}</span>
           </button>
         </div>
 
-        <button
-          onClick={() => onSave(points)}
-          disabled={points.length < 3}
-          className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2 mt-4"
-          style={{ background: points.length >= 3 ? "#1F4A3D" : "#C9C9BE" }}
-        >
-          <Check size={16} color="#FAFAF7" />
+        <button onClick={() => onSave(points)} className="w-full rounded-2xl py-3.5 mt-4" style={{ background: points.length >= 3 ? "#1F4A3D" : "#C9C9BE" }}>
           <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>
             {t("enregistrer_contour")} {points.length > 0 && `(${points.length})`}
           </span>
@@ -1012,6 +983,7 @@ function ZoneDrawer({ parcelle, onClose, onSave }) {
     </div>
   );
 }
+
 function CarteEcran({ nav }) {
   const { t } = useLang();
   const { config } = useFiliere();

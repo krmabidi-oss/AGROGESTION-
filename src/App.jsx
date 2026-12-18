@@ -990,7 +990,7 @@ function TerrainBg() {
       <path d="M200,0 Q230,60 210,120 T230,260" stroke="#A8C0E0" strokeWidth="3" fill="none" opacity="0.4" />
     </>
   );
-}}
+}
 function Pepiniere({ nav }) {
   const { t } = useLang();
   const [lots, setLots] = useState([]);

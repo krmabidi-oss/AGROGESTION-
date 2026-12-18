@@ -894,6 +894,29 @@ function Parcelles({ nav }) {
   );
 }
 
+const MAP_W = 260, MAP_H = 260;
+
+function polyToPoints(zone) {
+  return zone.map(([x, y]) => `${x},${y}`).join(" ");
+}
+
+function TerrainBg() {
+  return (
+    <>
+      <defs>
+        <linearGradient id="terrain" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#DDE7D6" />
+          <stop offset="100%" stopColor="#C9D9BE" />
+        </linearGradient>
+      </defs>
+      <rect width={MAP_W} height={MAP_H} fill="url(#terrain)" />
+      <path d="M0,90 Q70,70 140,95 T260,80" stroke="#B9CBAD" strokeWidth="2" fill="none" opacity="0.6" />
+      <path d="M0,170 Q90,150 180,175 T260,160" stroke="#B9CBAD" strokeWidth="2" fill="none" opacity="0.6" />
+      <path d="M200,0 Q230,60 210,120 T230,260" stroke="#A8C0E0" strokeWidth="3" fill="none" opacity="0.4" />
+    </>
+  );
+}
+
 function DetailUnite({ unite, onTracer, onClose }) {
   const { t } = useLang();
   const ligne = (label, valeur) => (
@@ -903,8 +926,10 @@ function DetailUnite({ unite, onTracer, onClose }) {
     </div>
   );
   return (
-    <div className="absolute inset-0 z-20 flex flex-col justify-end" style={{ background: "rgba(36,38,31,0.4)" }}>
-      <div className="rounded-t-3xl p-5 pb-8" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto" }}>
+    <div className="absolute inset-0 z-20 flex items-center justify-center p-5"
+      style={{ background: "rgba(36,38,31,0.45)" }} onClick={onClose}>
+      <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto" }}
+        onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 21, fontWeight: 600, color: "#24261F" }}>{unite.nom}</h2>
@@ -944,7 +969,7 @@ function DetailUnite({ unite, onTracer, onClose }) {
       </div>
     </div>
   );
-   const MAP_W = 260, MAP_H = 260;
+}
 
 function polyToPoints(zone) {
   return zone.map(([x, y]) => `${x},${y}`).join(" ");

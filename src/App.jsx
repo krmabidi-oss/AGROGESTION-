@@ -764,8 +764,8 @@ function Parcelles({ nav }) {
       if (error) { setChargement(false); alert("Erreur Supabase (lecture unites) : " + error.message); return; }
 
       if (!data || data.length === 0) {
-        const aSemer = verger[filiere].map((u) => ({
-          filiere, exploitation: explId, nom: u.nom, variete: u.variete, surface: u.surface,
+                const aSemer = verger[filiere].map((u) => ({
+          filiere, exploitation: explId, type: "parcelle", nom: u.nom, variete: u.variete, surface: u.surface,
           stade: u.stade, sante: u.sante, traitement: u.traitement, zone: u.zone,
         }));
         const ins = await supabase.from("unites").insert(aSemer);

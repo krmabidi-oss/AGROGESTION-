@@ -805,7 +805,7 @@ function Parcelles({ nav }) {
     const nom = `${suffixeNouveau[filiere]} ${numero}`;
     const { data, error } = await supabase
       .from("unites")
-         .insert({ filiere, exploitation: explId, type: "parcelle", nom, variete: "—", surface: "—", stade: "—", sante: 80, traitement: "—" })
+         .insert({ filiere, exploitation: explId, type: "production", nom, variete: "—", surface: "—", stade: "—", sante: 80, traitement: "—" })
       .select();
     if (error) { alert("Erreur Supabase (ajouter unite) : " + error.message); return; }
     if (data && data[0]) setUnites([...unites, data[0]]);

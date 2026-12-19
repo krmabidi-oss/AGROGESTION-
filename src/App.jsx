@@ -756,10 +756,11 @@ function Parcelles({ nav }) {
     (async () => {
       const explId = await getExploitationId();
       if (!explId || annule) return;
-          let { data, error } = await supabase
+               let { data, error } = await supabase
         .from("unites")
         .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type")
         .eq("filiere", filiere)
+        .eq("type", "production");
         .eq("type", "parcelle");
       if (error) { setChargement(false); alert("Erreur Supabase (lecture unites) : " + error.message); return; }
 

@@ -1638,7 +1638,8 @@ function Recoltes({ nav }) {
       let { data, error } = await supabase
         .from("sorties")
         .select("id, lot, date_sortie, qte, qualite, note")
-        .eq("filiere", filiere);
+                 .eq("filiere", filiere)
+          .eq("type", "production"));
       if (error) { setChargement(false); alert("Erreur Supabase (lecture sorties) : " + error.message); return; }
 
       // Première fois : semer les données de démo de cette filière

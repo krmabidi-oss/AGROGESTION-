@@ -761,7 +761,7 @@ function Parcelles({ nav }) {
         .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type")
         .eq("filiere", filiere)
         .eq("type", "production");
-        .eq("type", "parcelle");
+        .eq("type", "production");
       if (error) { setChargement(false); alert("Erreur Supabase (lecture unites) : " + error.message); return; }
 
       if (!data || data.length === 0) {
@@ -776,7 +776,7 @@ function Parcelles({ nav }) {
           .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type")
           .eq("filiere", filiere)
           .eq("type", "production"));
-          .eq("type", "parcelle"));
+          .eq("type", "production"));
         if (error) { setChargement(false); alert("Erreur Supabase (relecture) : " + error.message); return; }
       }
 

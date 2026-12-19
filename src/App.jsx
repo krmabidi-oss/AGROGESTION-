@@ -896,26 +896,7 @@ function Parcelles({ nav }) {
 
 const MAP_W = 260, MAP_H = 260;
 
-function polyToPoints(zone) {
-  return zone.map(([x, y]) => `${x},${y}`).join(" ");
-}
 
-function TerrainBg() {
-  return (
-    <>
-      <defs>
-        <linearGradient id="terrain" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#DDE7D6" />
-          <stop offset="100%" stopColor="#C9D9BE" />
-        </linearGradient>
-      </defs>
-      <rect width={MAP_W} height={MAP_H} fill="url(#terrain)" />
-      <path d="M0,90 Q70,70 140,95 T260,80" stroke="#B9CBAD" strokeWidth="2" fill="none" opacity="0.6" />
-      <path d="M0,170 Q90,150 180,175 T260,160" stroke="#B9CBAD" strokeWidth="2" fill="none" opacity="0.6" />
-      <path d="M200,0 Q230,60 210,120 T230,260" stroke="#A8C0E0" strokeWidth="3" fill="none" opacity="0.4" />
-    </>
-  );
-}
 
 function DetailUnite({ unite, onTracer, onClose }) {
   const { t } = useLang();

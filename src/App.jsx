@@ -776,7 +776,7 @@ function Parcelles({ nav }) {
           .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type")
           .eq("filiere", filiere)
           .eq("type", "production"));
-          .eq("type", "production"));
+         
         if (error) { setChargement(false); alert("Erreur Supabase (relecture) : " + error.message); return; }
       }
 

@@ -1656,7 +1656,7 @@ function Recoltes({ nav }) {
           .from("sorties")
           .select("id, lot, date_sortie, qte, qualite, note")
                   .eq("filiere", filiere)
-        .eq("type", "production");
+     
         if (error) { setChargement(false); alert("Erreur Supabase (relecture sorties) : " + error.message); return; }
       }
 

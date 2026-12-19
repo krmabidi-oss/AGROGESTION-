@@ -766,7 +766,7 @@ function Parcelles({ nav }) {
 
       if (!data || data.length === 0) {
                 const aSemer = verger[filiere].map((u) => ({
-          filiere, exploitation: explId, type: "parcelle", nom: u.nom, variete: u.variete, surface: u.surface,
+          filiere, exploitation: explId, type: "production", nom: u.nom, variete: u.variete, surface: u.surface,
           stade: u.stade, sante: u.sante, traitement: u.traitement, zone: u.zone,
         }));
         const ins = await supabase.from("unites").insert(aSemer);

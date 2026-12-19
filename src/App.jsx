@@ -771,10 +771,11 @@ function Parcelles({ nav }) {
         }));
         const ins = await supabase.from("unites").insert(aSemer);
         if (ins.error) { setChargement(false); alert("Erreur Supabase (semis démo) : " + ins.error.message); return; }
-              ({ data, error } = await supabase
+                    ({ data, error } = await supabase
           .from("unites")
           .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type")
           .eq("filiere", filiere)
+          .eq("type", "production"));
           .eq("type", "parcelle"));
         if (error) { setChargement(false); alert("Erreur Supabase (relecture) : " + error.message); return; }
       }

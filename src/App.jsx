@@ -1432,10 +1432,12 @@ function Phytosanitaire({ nav }) {
         <p className="text-[13px] uppercase tracking-wider mb-3" style={{ color: "#24261F", fontWeight: 600, letterSpacing: "0.05em" }}>{t("stock_produits")}</p>
         <div className="rounded-2xl overflow-hidden mb-5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
           {produits.length === 0 && !chargement && <p className="px-4 py-5 text-[13px] text-center" style={{ color: "#8C8C82" }}>{t("aucun_produit")}</p>}
-          {produits.map((p, i) => {
+                {produits.map((p, i) => {
             const bas = Number(p.stock) <= Number(p.seuil);
             return (
-              <div key={p.id} className="px-4 py-3.5" style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
+              <button key={p.id} onClick={() => setProduitModif(p)}
+                className="w-full text-left px-4 py-3.5 active:bg-black/[0.02] block"
+                style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none", background: "transparent" }}>
                 <div className="flex items-center justify-between">
                   <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{p.nom}</p>
                   <span className="text-[11px] px-2 py-0.5 rounded-full shrink-0" style={{ background: bas ? "#FBEEDD" : "#EAF2EA", color: bas ? "#B8792A" : "#1F4A3D", fontWeight: 600 }}>
@@ -1446,7 +1448,7 @@ function Phytosanitaire({ nav }) {
                   <span>{t("stock_disponible")} : {p.stock} {p.unite}</span>
                   <span>{t("seuil_alerte")} : {p.seuil} {p.unite}</span>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>

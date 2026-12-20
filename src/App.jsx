@@ -1263,6 +1263,145 @@ function UtilisationForm({ produits, onClose, onSave }) {
     </div>
   );
 }
+function Phytosanitaire({ nav }) {
+  const { t } = useLang();
+  const [produits, setProduits] = useState([]);
+  const [historique, setHistorique] = useState([]);
+  const [chargement, setChargement] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+
+  useEffect(() => {
+    let annule = false;
+    (async () => {
+      const explId = await getExploitationId();
+      if (!explId || annule) return;
+      let { data: prods, error: errP } = await supabase
+        .from("produits_phyto")
+        .select("id, nom, unite, stock, seuil")
+        .eq("exploitation", explId)
+        .order("id");
+      if (errP) { setChargement(false); alert("Erreur Supabase (produits_phyto) : " + errP.message); return; }
+      const { data: utils, error: errU } = await supabase
+        .from("utilisations_phyto")
+        .select("id, produit_id, produit_nom, qte, lot, date_util")
+        .eq("exploitation", explId)
+        .order("id", { ascending: false });
+      if (errU) { setChargement(false); alert("Erreur Supabase (utilisations_phyto) : " + errU.message); return; }
+      if (!annule) {
+        setProduits(prods || []);
+        setHistorique(utils || []);
+        setChargement(false);
+      }
+    })();
+    return () => { annule = true; };
+  }, []);
+
+  const enregistrer = async (u) => {
+    const explId = await getExploitationId();
+    if (!explId) return;
+
+    const { data: ins, error: errI } = await supabase
+      .from("utilisations_phyto")
+      .insert({
+        exploitation: explId,
+        produit_id: u.produit_id,
+        produit_nom: u.produit,
+        qte: u.qte,
+        lot: u.lot,
+        date_util: u.date,
+      })
+      .select();
+    if (errI) { alert("Erreur Supabase (ajout utilisation) : " + errI.message); return; }
+
+    const prod = produits.find((p) => p.nom === u.produit);
+    let nouveauxProduits = produits;
+    if (prod) {
+      const valeur = parseFloat(u.qte.replace(",", "."));
+      if (!isNaN(valeur)) {
+        const nouveauStock = Math.max(0, +(Number(prod.stock) - valeur).toFixed(2));
+        const { error: errU } = await supabase
+          .from("produits_phyto")
+          .update({ stock: nouveauStock })
+          .eq("id", prod.id);
+        if (errU) { alert("Erreur Supabase (maj stock) : " + errU.message); return; }
+        nouveauxProduits = produits.map((p) =>
+          p.id === prod.id ? { ...p, stock: nouveauStock } : p
+        );
+      }
+    }
+
+    setProduits(nouveauxProduits);
+    if (ins && ins[0]) setHistorique([ins[0], ...historique]);
+    setShowForm(false);
+  };
+
+  const aRacheter = produits.filter((p) => Number(p.stock) <= Number(p.seuil));
+
+  return (
+    <div className="pb-24 relative min-h-full">
+      <TopBar title={t("titre_phyto")} onBack={() => nav("dashboard")} />
+      <div className="px-5">
+        <div className="flex gap-3 mb-5">
+          <StatCard label={t("stock_produits")} value={produits.length} />
+          <StatCard label={t("a_racheter")} value={aRacheter.length} sub={aRacheter.length > 0 ? t("statut_bas") : t("statut_ok")} accent={aRacheter.length > 0 ? "#B8792A" : "#1F4A3D"} />
+        </div>
+
+        {chargement && (
+          <p className="text-[13px] text-center py-6" style={{ color: "#8C8C82" }}>{t("chargement")}</p>
+        )}
+
+        {aRacheter.length > 0 && (
+          <div className="rounded-2xl p-4 mb-5" style={{ background: "#FBEEDD" }}>
+            <p className="text-[12px]" style={{ color: "#B8792A", fontWeight: 600 }}>{t("a_racheter")}</p>
+            <p className="text-[13px] mt-1" style={{ color: "#B8792A" }}>{aRacheter.map((p) => p.nom).join(" · ")}</p>
+          </div>
+        )}
+
+        <p className="text-[13px] uppercase tracking-wider mb-3" style={{ color: "#24261F", fontWeight: 600, letterSpacing: "0.05em" }}>{t("stock_produits")}</p>
+        <div className="rounded-2xl overflow-hidden mb-5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+          {produits.length === 0 && !chargement && <p className="px-4 py-5 text-[13px] text-center" style={{ color: "#8C8C82" }}>{t("aucun_produit")}</p>}
+          {produits.map((p, i) => {
+            const bas = Number(p.stock) <= Number(p.seuil);
+            return (
+              <div key={p.id} className="px-4 py-3.5" style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
+                <div className="flex items-center justify-between">
+                  <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{p.nom}</p>
+                  <span className="text-[11px] px-2 py-0.5 rounded-full shrink-0" style={{ background: bas ? "#FBEEDD" : "#EAF2EA", color: bas ? "#B8792A" : "#1F4A3D", fontWeight: 600 }}>
+                    {bas ? t("statut_bas") : t("statut_ok")}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between mt-1.5 text-[12px]" style={{ color: "#5C5C54" }}>
+                  <span>{t("stock_disponible")} : {p.stock} {p.unite}</span>
+                  <span>{t("seuil_alerte")} : {p.seuil} {p.unite}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <p className="text-[13px] uppercase tracking-wider mb-3" style={{ color: "#24261F", fontWeight: 600, letterSpacing: "0.05em" }}>{t("historique_utilisations")}</p>
+        <div className="rounded-2xl overflow-hidden mb-5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+          {historique.length === 0 && !chargement && <p className="px-4 py-5 text-[13px] text-center" style={{ color: "#8C8C82" }}>{t("aucun_produit")}</p>}
+          {historique.map((h, i) => (
+            <div key={h.id} className="px-4 py-3 flex items-center justify-between" style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
+              <div>
+                <p className="text-[13px]" style={{ color: "#24261F", fontWeight: 600 }}>{h.produit_nom}</p>
+                <p className="text-[11px] mt-0.5" style={{ color: "#8C8C82" }}>{h.date_util} · {t("utilise_sur")} {h.lot}</p>
+              </div>
+              <span className="text-[13px] shrink-0 ml-3" style={{ color: "#1F4A3D", fontWeight: 600 }}>{h.qte}</span>
+            </div>
+          ))}
+        </div>
+
+        <button onClick={() => setShowForm(true)} disabled={produits.length === 0} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: produits.length ? "#1F4A3D" : "#C9C9BE" }}>
+          <Plus size={16} color="#FAFAF7" />
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("enregistrer_utilisation")}</span>
+        </button>
+      </div>
+      {showForm && <UtilisationForm produits={produits} onClose={() => setShowForm(false)} onSave={enregistrer} />}
+    </div>
+  );
+}
 /* ---------------- BOUTIQUE ---------------- */
 const CATEGORIES_BOUTIQUE = ["cat_outils", "cat_animaux", "cat_recoltes", "cat_vehicules", "cat_autre"];
 

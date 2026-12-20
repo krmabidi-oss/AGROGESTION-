@@ -1183,6 +1183,9 @@ function Pepiniere({ nav }) {
           <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("ajouter_lot_semis")}</span>
         </button>
       </div>
+          {(() => { const d = lots.find((x) => x.id === detailsFor); return d && !p
+        ? <DetailUnite unite={d} onTracer={() => setDrawingFor(d.id)} onClose={() => setDetailsFor(null)} />
+        : null; })()}
       {p && <ZoneDrawer parcelle={p} onClose={() => setDrawingFor(null)} onSave={(points) => saveZone(p.id, points)} />}
     </div>
   );

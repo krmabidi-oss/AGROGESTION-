@@ -987,16 +987,24 @@ function ZoneDrawer({ parcelle, onClose, onSave }) {
 
 function DetailUnite({ unite, onTracer, onClose }) {
   const { t } = useLang();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, []);
+
   const ligne = (label, valeur) => (
     <div className="flex items-center justify-between py-2.5" style={{ borderTop: "1px solid #EFEEE8" }}>
       <span className="text-[12px]" style={{ color: "#8C8C82" }}>{label}</span>
       <span className="text-[13px]" style={{ color: "#24261F", fontWeight: 600 }}>{valeur}</span>
     </div>
   );
+
   return (
-    <div className="absolute inset-0 z-20 flex items-center justify-center p-5"
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-5"
       style={{ background: "rgba(36,38,31,0.45)" }} onClick={onClose}>
-      <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto" }}
+      <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto", maxWidth: 360 }}
         onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <div>

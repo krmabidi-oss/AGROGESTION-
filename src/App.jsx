@@ -1653,6 +1653,7 @@ function Phytosanitaire({ nav }) {
         </button>
       </div>
             {produitModif && <ProduitForm produit={produitModif} onClose={() => setProduitModif(null)} onSave={modifierProduit} />}
+             {lotsPour && <LotsProduit produit={lotsPour} onClose={() => setLotsPour(null)} />}
     </div>
   );
 }

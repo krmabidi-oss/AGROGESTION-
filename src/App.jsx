@@ -1263,8 +1263,6 @@ function UtilisationForm({ produits, onClose, onSave }) {
     </div>
   );
 }
-  );
-}
 /* ---------------- BOUTIQUE ---------------- */
 const CATEGORIES_BOUTIQUE = ["cat_outils", "cat_animaux", "cat_recoltes", "cat_vehicules", "cat_autre"];
 

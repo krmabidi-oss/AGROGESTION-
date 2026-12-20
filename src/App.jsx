@@ -1162,8 +1162,8 @@ function Pepiniere({ nav }) {
               <p className="text-[11px] font-semibold" style={{ color: "#24261F" }}>{pc.sante}%</p>
             </div>
             <SanteBar value={pc.sante} />
-            <button
-              onClick={() => setDrawingFor(pc.id)}
+                     <div
+              onClick={(e) => { e.stopPropagation(); setDrawingFor(pc.id); }}
               className="w-full rounded-xl py-2.5 mt-3 flex items-center justify-center gap-1.5"
               style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}
             >
@@ -1171,7 +1171,7 @@ function Pepiniere({ nav }) {
               <span className="text-[12px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>
                 {pc.zone ? t("modifier_contour") : t("tracer_contour")}
               </span>
-                     </button>
+            </div>
         </button>
         ))}
         <button

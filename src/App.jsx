@@ -1263,6 +1263,68 @@ function UtilisationForm({ produits, onClose, onSave }) {
     </div>
   );
 }
+function ProduitForm({ produit, onClose, onSave }) {
+  const { t } = useLang();
+  const [nom, setNom] = useState(produit.nom || "");
+  const [unite, setUnite] = useState(produit.unite || "L");
+  const [stock, setStock] = useState(String(produit.stock ?? ""));
+  const [seuil, setSeuil] = useState(String(produit.seuil ?? ""));
+
+  const fieldLabel = { fontSize: 11, fontWeight: 600, color: "#5C5C54", letterSpacing: "0.04em", textTransform: "uppercase" };
+  const inputStyle = {
+    width: "100%", marginTop: 6, padding: "11px 12px", borderRadius: 12,
+    border: "1px solid #E7E5DD", background: "#FAFAF7", fontSize: 14, color: "#24261F",
+  };
+
+  const valide = nom.trim() && stock.trim() !== "" && !isNaN(Number(stock));
+
+  const submit = () => {
+    if (!valide) return;
+    onSave({
+      id: produit.id,
+      nom: nom.trim(),
+      unite: unite.trim() || "L",
+      stock: Number(stock),
+      seuil: seuil === "" ? 0 : Number(seuil),
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-5"
+      style={{ background: "rgba(36,38,31,0.45)" }} onClick={onClose}>
+      <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto", maxWidth: 360 }}
+        onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>Modifier le produit</h2>
+          <button onClick={onClose} className="p-1 rounded-full active:bg-black/5"><X size={20} color="#5C5C54" /></button>
+        </div>
+
+        <label style={fieldLabel}>{t("produit")}</label>
+        <input value={nom} onChange={(e) => setNom(e.target.value)} style={inputStyle} />
+
+        <div className="grid grid-cols-2 gap-3 mt-3">
+          <div>
+            <label style={fieldLabel}>Unité</label>
+            <input value={unite} onChange={(e) => setUnite(e.target.value)} style={inputStyle} />
+          </div>
+          <div>
+            <label style={fieldLabel}>{t("stock_disponible")}</label>
+            <input value={stock} onChange={(e) => setStock(e.target.value)} type="number" step="0.01" style={inputStyle} />
+          </div>
+        </div>
+
+        <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>{t("seuil_alerte")}</label>
+        <input value={seuil} onChange={(e) => setSeuil(e.target.value)} type="number" step="0.01" style={inputStyle} />
+
+        <button onClick={submit} disabled={!valide} className="w-full rounded-2xl py-3.5 mt-5"
+          style={{ background: valide ? "#1F4A3D" : "#C9C9BE" }}>
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>Enregistrer les modifications</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Phytosanitaire({ nav }) {
   const { t } = useLang();
   const [produits, setProduits] = useState([]);

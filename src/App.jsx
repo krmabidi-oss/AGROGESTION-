@@ -1135,9 +1135,10 @@ function Pepiniere({ nav }) {
         {chargement && (
           <p className="text-[13px] text-center py-6" style={{ color: "#8C8C82" }}>{t("chargement")}</p>
         )}
-
         {lots.map((pc) => (
-          <div key={pc.id} className="rounded-2xl p-4 mb-3" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+          <button key={pc.id} onClick={() => setDetailsFor(pc.id)}
+            className="w-full text-left rounded-2xl p-4 mb-3 active:scale-[0.99] transition-transform block"
+            style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}>

@@ -1838,7 +1838,7 @@ function Boutique({ nav }) {
         <button onClick={() => setShowForm(true)} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: "#1F4A3D" }}>
           <Plus size={16} color="#FAFAF7" />
           <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("deposer_annonce")}</span>
-                    <button key={p.id} onClick={() => setLotsPour(p)}
+                  
       {showForm && <AnnonceForm onClose={() => setShowForm(false)} onSave={publier} />}
     </div>
   );

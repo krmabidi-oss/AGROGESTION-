@@ -1171,10 +1171,9 @@ function Pepiniere({ nav }) {
               <span className="text-[12px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>
                 {pc.zone ? t("modifier_contour") : t("tracer_contour")}
               </span>
-            </button>
-          </div>
+                     </button>
+        </button>
         ))}
-
         <button
           onClick={ajouterLot}
           className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2 mt-1"

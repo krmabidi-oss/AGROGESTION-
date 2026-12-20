@@ -1263,6 +1263,186 @@ function UtilisationForm({ produits, onClose, onSave }) {
     </div>
   );
 }
+function LotsProduit({ produit, onClose }) {
+  const { t } = useLang();
+  const [lots, setLots] = useState([]);
+  const [chargement, setChargement] = useState(true);
+  const [edition, setEdition] = useState(null); // lot en cours d'édition ou nouveau (objet)
+  const [lot, setLot] = useState({ numero_lot: "", quantite: "", unite: produit.unite || "L", date_achat: "", date_peremption: "" });
+  const [supprimerId, setSupprimerId] = useState(null);
+
+  useEffect(() => {
+    let annule = false;
+    (async () => {
+      const { data, error } = await supabase
+        .from("lots_phyto")
+        .select("id, numero_lot, quantite, unite, date_achat, date_peremption")
+        .eq("produit_id", produit.id)
+        .order("id", { ascending: false });
+      if (error) { setChargement(false); alert("Erreur Supabase (lots) : " + error.message); return; }
+      if (!annule) { setLots(data || []); setChargement(false); }
+    })();
+    return () => { annule = true; };
+  }, [produit]);
+
+  const editer = (l) => {
+    setEdition(l ? "lot" : "nouveau");
+    setLot(l
+      ? { numero_lot: l.numero_lot || "", quantite: String(l.quantite ?? ""), unite: l.unite || "L", date_achat: l.date_achat || "", date_peremption: l.date_peremption || "" }
+      : { numero_lot: "", quantite: "", unite: produit.unite || "L", date_achat: "", date_peremption: "" });
+    setLotId(l ? l.id : null);
+  };
+  const [lotId, setLotId] = useState(null);
+
+  const enregistrer = async () => {
+    const valide = lot.quantite !== "" && !isNaN(Number(lot.quantite));
+    if (!valide) return;
+    const explId = await getExploitationId();
+    if (!explId) return;
+    const payload = {
+      exploitation: explId,
+      produit_id: produit.id,
+      numero_lot: lot.numero_lot.trim() || "—",
+      quantite: Number(lot.quantite),
+      unite: lot.unite.trim() || "L",
+      date_achat: lot.date_achat || null,
+      date_peremption: lot.date_peremption || null,
+    };
+    if (lotId) {
+      const { error } = await supabase.from("lots_phyto").update(payload).eq("id", lotId);
+      if (error) { alert("Erreur Supabase (modif lot) : " + error.message); return; }
+      setLots(lots.map((l) => l.id === lotId ? { ...l, ...payload } : l));
+    } else {
+      const { data, error } = await supabase.from("lots_phyto").insert(payload).select();
+      if (error) { alert("Erreur Supabase (ajout lot) : " + error.message); return; }
+      if (data && data[0]) setLots([data[0], ...lots]);
+    }
+    setEdition(null);
+  };
+
+  const supprimer = async (id) => {
+    const { error } = await supabase.from("lots_phyto").delete().eq("id", id);
+    if (error) { alert("Erreur Supabase (suppression lot) : " + error.message); return; }
+    setLots(lots.filter((l) => l.id !== id));
+    setSupprimerId(null);
+  };
+
+  const fieldLabel = { fontSize: 11, fontWeight: 600, color: "#5C5C54", letterSpacing: "0.04em", textTransform: "uppercase" };
+  const inputStyle = {
+    width: "100%", marginTop: 6, padding: "11px 12px", borderRadius: 12,
+    border: "1px solid #E7E5DD", background: "#FAFAF7", fontSize: 14, color: "#24261F",
+  };
+
+  const total = lots.reduce((s, l) => s + Number(l.quantite || 0), 0);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-5"
+      style={{ background: "rgba(36,38,31,0.45)" }} onClick={onClose}>
+      <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto", maxWidth: 360 }}
+        onClick={(e) => e.stopPropagation()}>
+
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 18, fontWeight: 600, color: "#24261F" }}>Lots — {produit.nom}</h2>
+            <p className="text-[11px] mt-0.5" style={{ color: "#1F4A3D" }}>Total en stock : {total} {produit.unite}</p>
+          </div>
+          <button onClick={onClose} className="p-1 rounded-full active:bg-black/5"><X size={20} color="#5C5C54" /></button>
+        </div>
+
+        {chargement && <p className="text-[13px] text-center py-4" style={{ color: "#8C8C82" }}>{t("chargement")}</p>}
+
+        {!chargement && lots.length === 0 && (
+          <p className="text-[13px] text-center py-4" style={{ color: "#8C8C82" }}>Aucun lot pour ce produit.</p>
+        )}
+
+        {!edition && lots.map((l) => (
+          <div key={l.id} className="rounded-xl p-3 mb-2 flex items-center justify-between"
+            style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}>
+            <div className="min-w-0">
+              <p className="text-[13px]" style={{ color: "#24261F", fontWeight: 600 }}>{l.numero_lot || "—"}</p>
+              <p className="text-[11px]" style={{ color: "#5C5C54" }}>
+                {l.quantite} {l.unite}
+                {l.date_achat ? ` · achat ${l.date_achat}` : ""}
+                {l.date_peremption ? ` · péremp. ${l.date_peremption}` : ""}
+              </p>
+            </div>
+            <div className="flex gap-1.5 shrink-0">
+              <button onClick={() => editer(l)} className="p-1.5 rounded-full active:bg-black/5"
+                title="Modifier">
+                <Pencil size={14} color="#1F4A3D" />
+              </button>
+              {supprimerId === l.id ? (
+                <>
+                  <button onClick={() => supprimer(l.id)} className="text-[11px] px-2 py-1 rounded-full"
+                    style={{ background: "#C24A3D", color: "#FAFAF7", fontWeight: 600 }}>Oui</button>
+                  <button onClick={() => setSupprimerId(null)} className="text-[11px] px-2 py-1 rounded-full"
+                    style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", color: "#5C5C54", fontWeight: 600 }}>Non</button>
+                </>
+              ) : (
+                <button onClick={() => setSupprimerId(l.id)} className="p-1.5 rounded-full active:bg-black/5"
+                  title="Supprimer">
+                  <X size={14} color="#C24A3D" />
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+
+        {edition && (
+          <div className="rounded-xl p-3 mb-3" style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}>
+            <p className="text-[12px] mb-2" style={{ color: "#24261F", fontWeight: 600 }}>
+              {lotId ? "Modifier le lot" : "Nouveau lot"}
+            </p>
+            <label style={fieldLabel}>Numéro de lot</label>
+            <input value={lot.numero_lot} onChange={(e) => setLot({ ...lot, numero_lot: e.target.value })} placeholder="ex. LOT-2026-01" style={inputStyle} />
+
+            <div className="grid grid-cols-2 gap-3 mt-3">
+              <div>
+                <label style={fieldLabel}>Quantité</label>
+                <input value={lot.quantite} onChange={(e) => setLot({ ...lot, quantite: e.target.value })} type="number" step="0.01" style={inputStyle} />
+              </div>
+              <div>
+                <label style={fieldLabel}>Unité</label>
+                <input value={lot.unite} onChange={(e) => setLot({ ...lot, unite: e.target.value })} style={inputStyle} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 mt-3">
+              <div>
+                <label style={fieldLabel}>Date d'achat</label>
+                <input type="date" value={lot.date_achat} onChange={(e) => setLot({ ...lot, date_achat: e.target.value })} style={inputStyle} />
+              </div>
+              <div>
+                <label style={fieldLabel}>Date de péremption</label>
+                <input type="date" value={lot.date_peremption} onChange={(e) => setLot({ ...lot, date_peremption: e.target.value })} style={inputStyle} />
+              </div>
+            </div>
+
+            <div className="flex gap-2 mt-4">
+              <button onClick={() => setEdition(null)} className="flex-1 rounded-xl py-2.5"
+                style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+                <span className="text-[13px]" style={{ color: "#5C5C54", fontWeight: 600 }}>Annuler</span>
+              </button>
+              <button onClick={enregistrer} className="flex-1 rounded-xl py-2.5"
+                style={{ background: "#1F4A3D" }}>
+                <span className="text-[13px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>Enregistrer</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!edition && (
+          <button onClick={() => editer(null)} className="w-full rounded-2xl py-3 mt-2 flex items-center justify-center gap-2"
+            style={{ background: "#1F4A3D" }}>
+            <Plus size={15} color="#FAFAF7" />
+            <span className="text-[13px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>Ajouter un lot</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ProduitForm({ produit, onClose, onSave }) {
   const { t } = useLang();
   const [nom, setNom] = useState(produit.nom || "");

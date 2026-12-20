@@ -1398,8 +1398,17 @@ function Phytosanitaire({ nav }) {
     setShowForm(false);
   };
 
-  const aRacheter = produits.filter((p) => Number(p.stock) <= Number(p.seuil));
+    const modifierProduit = async (p) => {
+    const { error } = await supabase
+      .from("produits_phyto")
+      .update({ nom: p.nom, unite: p.unite, stock: p.stock, seuil: p.seuil })
+      .eq("id", p.id);
+    if (error) { alert("Erreur Supabase (modif produit) : " + error.message); return; }
+    setProduits(produits.map((x) => x.id === p.id ? { ...x, ...p } : x));
+    setProduitModif(null);
+  };
 
+  const aRacheter = produits.filter((p) => Number(p.stock) <= Number(p.seuil));
   return (
     <div className="pb-24 relative min-h-full">
       <TopBar title={t("titre_phyto")} onBack={() => nav("dashboard")} />

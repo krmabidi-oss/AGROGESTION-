@@ -1064,6 +1064,7 @@ function Pepiniere({ nav }) {
   const [lots, setLots] = useState([]);
   const [chargement, setChargement] = useState(true);
   const [drawingFor, setDrawingFor] = useState(null);
+  const [detailsFor, setDetailsFor] = useState(null);
 
   useEffect(() => {
     let annule = false;

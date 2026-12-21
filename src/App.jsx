@@ -1995,203 +1995,90 @@ function Boutique({ nav }) {
   );
 }
 /* ---------------- INVENTAIRE ---------------- */
-function Inventaire({ nav }) {
+function InventaireForm({ item, onClose, onSave }) {
   const { t } = useLang();
-  const { config } = useFiliere();
-  const [onglet, setOnglet] = useState("materiel");
-  const [materiel, setMateriel] = useState(config.materiel);
-  const [stocks, setStocks] = useState(config.stocks);
-  const [produitsPhyto] = useState(config.phyto);
-  const [showFormMateriel, setShowFormMateriel] = useState(false);
-  const [showFormStock, setShowFormStock] = useState(false);
-  const [formMateriel, setFormMateriel] = useState({ nom: "", etat: "etat_bon", quantite: "", emplacement: "" });
-  const [formStock, setFormStock] = useState({ nom: "", quantite: "", emplacement: "", vente: false });
-
-  const etatStyle = (e) =>
-    e === "etat_bon" ? { background: "#EAF2EA", color: "#1F4A3D" } :
-    e === "etat_moyen" ? { background: "#FBEEDD", color: "#B8792A" } :
-    { background: "#FBE4E1", color: "#C24A3D" };
+  const nouveau = !item;
+  const [categorie, setCategorie] = useState(item?.categorie || "materiel");
+  const [nom, setNom] = useState(item?.nom || "");
+  const [quantite, setQuantite] = useState(item ? String(item.quantite ?? "") : "");
+  const [unite, setUnite] = useState(item?.unite || "u");
+  const [seuil, setSeuil] = useState(item ? String(item.seuil ?? "") : "0");
+  const [etat, setEtat] = useState(item?.etat || "");
+  const [note, setNote] = useState(item?.note || "");
 
   const fieldLabel = { fontSize: 11, fontWeight: 600, color: "#5C5C54", letterSpacing: "0.04em", textTransform: "uppercase" };
-  const inputStyle = { width: "100%", marginTop: 6, padding: "11px 12px", borderRadius: 12, border: "1px solid #E7E5DD", background: "#FAFAF7", fontSize: 14, color: "#24261F" };
+  const inputStyle = {
+    width: "100%", marginTop: 6, padding: "11px 12px", borderRadius: 12,
+    border: "1px solid #E7E5DD", background: "#FAFAF7", fontSize: 14, color: "#24261F",
+  };
+  const valide = nom.trim() !== "" && quantite !== "" && !isNaN(Number(quantite));
 
-  const onglets = [
-    { key: "materiel", label: t("onglet_materiel"), icon: Wrench },
-    { key: "phyto", label: t("onglet_phyto"), icon: ClipboardList },
-    { key: "stocks", label: t("onglet_stocks"), icon: Warehouse },
-  ];
+  const submit = () => {
+    if (!valide) return;
+    onSave({
+      ...(item ? { id: item.id } : {}),
+      categorie, nom: nom.trim(), quantite: Number(quantite),
+      unite: unite.trim() || "u",
+      seuil: seuil === "" ? 0 : Number(seuil),
+      etat: etat.trim(), note: note.trim(),
+    });
+  };
 
   return (
-    <div className="pb-24 relative min-h-full">
-      <TopBar title={t("titre_inventaire")} onBack={() => nav("dashboard")} />
-      <div className="px-5">
-        <div className="flex gap-2 mb-5">
-          {onglets.map((o) => (
-            <button key={o.key} onClick={() => setOnglet(o.key)} className="flex-1 rounded-xl py-2.5 flex items-center justify-center gap-1.5" style={{ background: onglet === o.key ? "#1F4A3D" : "#FFFFFF", border: "1px solid #E7E5DD" }}>
-              <o.icon size={14} color={onglet === o.key ? "#FAFAF7" : "#5C5C54"} />
-              <span className="text-[12px]" style={{ color: onglet === o.key ? "#FAFAF7" : "#5C5C54", fontWeight: 600 }}>{o.label}</span>
-            </button>
-          ))}
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-5" style={{ background: "rgba(36,38,31,0.45)" }} onClick={onClose}>
+      <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto", maxWidth: 360 }} onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>{nouveau ? "Nouvel article" : "Modifier l'article"}</h2>
+          <button onClick={onClose} className="p-1 rounded-full active:bg-black/5"><X size={20} color="#5C5C54" /></button>
         </div>
 
-        {onglet === "materiel" && (
-          <>
-            <div className="rounded-2xl overflow-hidden mb-4" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
-              {materiel.length === 0 && <p className="px-4 py-8 text-[13px] text-center" style={{ color: "#8C8C82" }}>{t("aucun_materiel")}</p>}
-              {materiel.map((m, i) => (
-                <div key={m.id} className="px-4 py-3.5" style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
-                  <div className="flex items-center justify-between">
-                    <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{m.nom}</p>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full shrink-0" style={{ ...etatStyle(m.etat), fontWeight: 600 }}>{t(m.etat)}</span>
-                  </div>
-                  <div className="flex items-center justify-between mt-1.5 text-[12px]" style={{ color: "#5C5C54" }}>
-                    <span>{t("quantite")} : {m.quantite}</span>
-                    <span>{m.emplacement}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <button onClick={() => setShowFormMateriel(true)} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: "#1F4A3D" }}>
-              <Plus size={16} color="#FAFAF7" />
-              <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("ajouter_materiel")}</span>
-            </button>
-          </>
+        <div className="flex gap-2 mb-3">
+          <button onClick={() => setCategorie("materiel")} className="flex-1 rounded-xl py-2"
+            style={{ background: categorie === "materiel" ? "#1F4A3D" : "#FAFAF7", border: "1px solid #E7E5DD" }}>
+            <span className="text-[13px]" style={{ color: categorie === "materiel" ? "#FAFAF7" : "#5C5C54", fontWeight: 600 }}>Matériel</span>
+          </button>
+          <button onClick={() => setCategorie("consommable")} className="flex-1 rounded-xl py-2"
+            style={{ background: categorie === "consommable" ? "#1F4A3D" : "#FAFAF7", border: "1px solid #E7E5DD" }}>
+            <span className="text-[13px]" style={{ color: categorie === "consommable" ? "#FAFAF7" : "#5C5C54", fontWeight: 600 }}>Consommable</span>
+          </button>
+        </div>
+
+        <label style={fieldLabel}>Nom</label>
+        <input value={nom} onChange={(e) => setNom(e.target.value)} placeholder="ex. Houe, Semences maïs" style={inputStyle} />
+
+        <div className="grid grid-cols-2 gap-3 mt-3">
+          <div>
+            <label style={fieldLabel}>Quantité</label>
+            <input value={quantite} onChange={(e) => setQuantite(e.target.value)} type="number" step="0.01" style={inputStyle} />
+          </div>
+          <div>
+            <label style={fieldLabel}>Unité</label>
+            <input value={unite} onChange={(e) => setUnite(e.target.value)} placeholder="u, kg, L..." style={inputStyle} />
+          </div>
+        </div>
+
+        {categorie === "consommable" && (
+          <div className="mt-3">
+            <label style={fieldLabel}>Seuil d'alerte</label>
+            <input value={seuil} onChange={(e) => setSeuil(e.target.value)} type="number" step="0.01" style={inputStyle} />
+          </div>
         )}
 
-        {onglet === "phyto" && (
-          <>
-            <div className="rounded-2xl overflow-hidden mb-4" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
-              {produitsPhyto.length === 0 && <p className="px-4 py-8 text-[13px] text-center" style={{ color: "#8C8C82" }}>{t("aucun_produit")}</p>}
-              {produitsPhyto.map((p, i) => {
-                const bas = p.stock <= p.seuil;
-                return (
-                  <div key={p.id} className="px-4 py-3.5" style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
-                    <div className="flex items-center justify-between">
-                      <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{p.nom}</p>
-                      <span className="text-[11px] px-2 py-0.5 rounded-full shrink-0" style={{ background: bas ? "#FBEEDD" : "#EAF2EA", color: bas ? "#B8792A" : "#1F4A3D", fontWeight: 600 }}>
-                        {bas ? t("statut_bas") : t("statut_ok")}
-                      </span>
-                    </div>
-                    <p className="text-[12px] mt-1.5" style={{ color: "#5C5C54" }}>{t("stock_disponible")} : {p.stock} {p.unite}</p>
-                  </div>
-                );
-              })}
-            </div>
-            <button onClick={() => nav("phyto")} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
-              <ChevronRight size={16} color="#1F4A3D" />
-              <span className="text-[14px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>{t("titre_phyto")}</span>
-            </button>
-          </>
+        {categorie === "materiel" && (
+          <div className="mt-3">
+            <label style={fieldLabel}>État</label>
+            <input value={etat} onChange={(e) => setEtat(e.target.value)} placeholder="bon, usé, à réparer..." style={inputStyle} />
+          </div>
         )}
 
-        {onglet === "stocks" && (
-          <>
-            <div className="rounded-2xl overflow-hidden mb-4" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
-              {stocks.length === 0 && <p className="px-4 py-8 text-[13px] text-center" style={{ color: "#8C8C82" }}>{t("aucun_stock")}</p>}
-              {stocks.map((s, i) => (
-                <div key={s.id} className="px-4 py-3.5" style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
-                  <div className="flex items-center justify-between">
-                    <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{s.nom}</p>
-                    {s.vente && <span className="text-[11px] px-2 py-0.5 rounded-full shrink-0" style={{ background: "#EAF2EA", color: "#1F4A3D", fontWeight: 600 }}>{t("destine_vente")}</span>}
-                  </div>
-                  <div className="flex items-center justify-between mt-1.5 text-[12px]" style={{ color: "#5C5C54" }}>
-                    <span>{t("quantite")} : {s.quantite}</span>
-                    <span>{s.emplacement}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <button onClick={() => setShowFormStock(true)} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: "#1F4A3D" }}>
-              <Plus size={16} color="#FAFAF7" />
-              <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("ajouter_stock")}</span>
-            </button>
-          </>
-        )}
+        <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>Note (facultatif)</label>
+        <input value={note} onChange={(e) => setNote(e.target.value)} style={inputStyle} />
+
+        <button onClick={submit} disabled={!valide} className="w-full rounded-2xl py-3.5 mt-5"
+          style={{ background: valide ? "#1F4A3D" : "#C9C9BE" }}>
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{nouveau ? "Ajouter" : "Enregistrer les modifications"}</span>
+        </button>
       </div>
-
-      {showFormMateriel && (
-        <div className="absolute inset-0 z-20 flex flex-col justify-end" style={{ background: "rgba(36,38,31,0.4)" }}>
-          <div className="rounded-t-3xl p-5 pb-8" style={{ background: "#FFFFFF" }}>
-            <div className="flex items-center justify-between mb-5">
-              <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>{t("ajouter_materiel")}</h2>
-              <button onClick={() => setShowFormMateriel(false)} className="p-1 rounded-full active:bg-black/5"><X size={20} color="#5C5C54" /></button>
-            </div>
-            <label style={fieldLabel}>{t("nom_materiel")}</label>
-            <input value={formMateriel.nom} onChange={(e) => setFormMateriel({ ...formMateriel, nom: e.target.value })} placeholder="ex. Pulvérisateur à dos" style={inputStyle} autoFocus />
-            <div className="grid grid-cols-2 gap-3 mt-3">
-              <div>
-                <label style={fieldLabel}>{t("quantite")}</label>
-                <input value={formMateriel.quantite} onChange={(e) => setFormMateriel({ ...formMateriel, quantite: e.target.value })} placeholder="1" style={inputStyle} />
-              </div>
-              <div>
-                <label style={fieldLabel}>{t("etat")}</label>
-                <select value={formMateriel.etat} onChange={(e) => setFormMateriel({ ...formMateriel, etat: e.target.value })} style={inputStyle}>
-                  <option value="etat_bon">{t("etat_bon")}</option>
-                  <option value="etat_moyen">{t("etat_moyen")}</option>
-                  <option value="etat_mauvais">{t("etat_mauvais")}</option>
-                </select>
-              </div>
-            </div>
-            <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>{t("emplacement")}</label>
-            <input value={formMateriel.emplacement} onChange={(e) => setFormMateriel({ ...formMateriel, emplacement: e.target.value })} placeholder="ex. Hangar principal" style={inputStyle} />
-            <button
-              onClick={() => {
-                if (!formMateriel.nom.trim() || !formMateriel.quantite.trim()) return;
-                setMateriel([{ id: Date.now(), nom: formMateriel.nom.trim(), etat: formMateriel.etat, quantite: parseInt(formMateriel.quantite) || 1, emplacement: formMateriel.emplacement.trim() }, ...materiel]);
-                setFormMateriel({ nom: "", etat: "etat_bon", quantite: "", emplacement: "" });
-                setShowFormMateriel(false);
-              }}
-              className="w-full rounded-2xl py-3.5 mt-5"
-              style={{ background: formMateriel.nom.trim() && formMateriel.quantite.trim() ? "#1F4A3D" : "#C9C9BE" }}
-            >
-              <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("ajouter_materiel")}</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {showFormStock && (
-        <div className="absolute inset-0 z-20 flex flex-col justify-end" style={{ background: "rgba(36,38,31,0.4)" }}>
-          <div className="rounded-t-3xl p-5 pb-8" style={{ background: "#FFFFFF" }}>
-            <div className="flex items-center justify-between mb-5">
-              <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>{t("ajouter_stock")}</h2>
-              <button onClick={() => setShowFormStock(false)} className="p-1 rounded-full active:bg-black/5"><X size={20} color="#5C5C54" /></button>
-            </div>
-            <label style={fieldLabel}>{t("nom_stock")}</label>
-            <input value={formStock.nom} onChange={(e) => setFormStock({ ...formStock, nom: e.target.value })} placeholder="ex. Café parche séché" style={inputStyle} autoFocus />
-            <div className="grid grid-cols-2 gap-3 mt-3">
-              <div>
-                <label style={fieldLabel}>{t("quantite")}</label>
-                <input value={formStock.quantite} onChange={(e) => setFormStock({ ...formStock, quantite: e.target.value })} placeholder="ex. 620 kg" style={inputStyle} />
-              </div>
-              <div>
-                <label style={fieldLabel}>{t("emplacement")}</label>
-                <input value={formStock.emplacement} onChange={(e) => setFormStock({ ...formStock, emplacement: e.target.value })} placeholder="ex. Entrepôt" style={inputStyle} />
-              </div>
-            </div>
-            <button
-              onClick={() => setFormStock({ ...formStock, vente: !formStock.vente })}
-              className="w-full rounded-xl py-2.5 mt-3 flex items-center justify-center gap-2"
-              style={{ background: formStock.vente ? "#EAF2EA" : "#FAFAF7", border: "1px solid #E7E5DD" }}
-            >
-              {formStock.vente ? <CheckCircle2 size={16} color="#1F4A3D" /> : <Circle size={16} color="#C9C9BE" />}
-              <span className="text-[13px]" style={{ color: formStock.vente ? "#1F4A3D" : "#5C5C54", fontWeight: 600 }}>{t("destine_vente")}</span>
-            </button>
-            <button
-              onClick={() => {
-                if (!formStock.nom.trim() || !formStock.quantite.trim()) return;
-                setStocks([{ id: Date.now(), nom: formStock.nom.trim(), quantite: formStock.quantite.trim(), emplacement: formStock.emplacement.trim(), vente: formStock.vente }, ...stocks]);
-                setFormStock({ nom: "", quantite: "", emplacement: "", vente: false });
-                setShowFormStock(false);
-              }}
-              className="w-full rounded-2xl py-3.5 mt-5"
-              style={{ background: formStock.nom.trim() && formStock.quantite.trim() ? "#1F4A3D" : "#C9C9BE" }}
-            >
-              <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("ajouter_stock")}</span>
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

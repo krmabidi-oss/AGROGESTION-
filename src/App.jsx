@@ -1837,13 +1837,14 @@ function Boutique({ nav }) {
 
         <button onClick={() => setShowForm(true)} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: "#1F4A3D" }}>
           <Plus size={16} color="#FAFAF7" />
-          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("deposer_annonce")}</span>
-                  
+                   <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("deposer_annonce")}</span>
+        </button>
+        <p className="text-[11px] text-center mt-3" style={{ color: "#C9C9BE" }}>{t("boutique_note")}</p>
+      </div>
       {showForm && <AnnonceForm onClose={() => setShowForm(false)} onSave={publier} />}
     </div>
   );
 }
-
 /* ---------------- INVENTAIRE ---------------- */
 function Inventaire({ nav }) {
   const { t } = useLang();

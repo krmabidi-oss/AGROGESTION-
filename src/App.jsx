@@ -1790,7 +1790,7 @@ function Phytosanitaire({ nav }) {
                 <p className="text-[11px] mt-0.5" style={{ color: "#8C8C82" }}>{h.date_util} · {t("utilise_sur")} {h.lot}</p>
               </div>
               <span className="text-[13px] shrink-0 ml-3" style={{ color: "#1F4A3D", fontWeight: 600 }}>{h.qte}</span>
-            </div>
+            </button> 
           ))}
         </div>
 

@@ -1995,6 +1995,161 @@ function Boutique({ nav }) {
   );
 }
 /* ---------------- INVENTAIRE ---------------- */
+function Inventaire({ nav }) {
+  const { t } = useLang();
+  const [items, setItems] = useState([]);
+  const [chargement, setChargement] = useState(true);
+  const [onglet, setOnglet] = useState("materiel");
+  const [showForm, setShowForm] = useState(false);
+  const [modif, setModif] = useState(null);
+  const [detail, setDetail] = useState(null);
+
+  useEffect(() => {
+    let annule = false;
+    (async () => {
+      const explId = await getExploitationId();
+      if (!explId || annule) return;
+      const { data, error } = await supabase
+        .from("inventaire")
+        .select("id, categorie, nom, quantite, unite, seuil, etat, note")
+        .eq("exploitation", explId)
+        .order("id", { ascending: false });
+      if (error) { setChargement(false); alert("Erreur Supabase (inventaire) : " + error.message); return; }
+      if (!annule) { setItems(data || []); setChargement(false); }
+    })();
+    return () => { annule = true; };
+  }, []);
+
+  const enregistrer = async (item) => {
+    const explId = await getExploitationId();
+    if (!explId) return;
+    if (item.id) {
+      const { error } = await supabase.from("inventaire").update({
+        categorie: item.categorie, nom: item.nom, quantite: item.quantite,
+        unite: item.unite, seuil: item.seuil, etat: item.etat, note: item.note,
+      }).eq("id", item.id);
+      if (error) { alert("Erreur Supabase (modif inventaire) : " + error.message); return; }
+      setItems(items.map((x) => x.id === item.id ? { ...x, ...item } : x));
+    } else {
+      const { data, error } = await supabase.from("inventaire").insert({
+        exploitation: explId,
+        categorie: item.categorie, nom: item.nom, quantite: item.quantite,
+        unite: item.unite, seuil: item.seuil, etat: item.etat, note: item.note,
+      }).select();
+      if (error) { alert("Erreur Supabase (ajout inventaire) : " + error.message); return; }
+      if (data && data[0]) setItems([data[0], ...items]);
+    }
+    setShowForm(false);
+    setModif(null);
+  };
+
+  const supprimer = async (id) => {
+    const { error } = await supabase.from("inventaire").delete().eq("id", id);
+    if (error) { alert("Erreur Supabase (suppr inventaire) : " + error.message); return; }
+    setItems(items.filter((x) => x.id !== id));
+    setDetail(null);
+  };
+
+  const liste = items.filter((i) => i.categorie === onglet);
+  const alertes = items.filter((i) => i.categorie === "consommable" && Number(i.quantite) <= Number(i.seuil));
+
+  return (
+    <div className="pb-24 relative min-h-full">
+      <TopBar title="Inventaire" onBack={() => nav("dashboard")} />
+      <div className="px-5">
+
+        <div className="flex gap-3 mb-5">
+          <StatCard label="Matériel" value={items.filter((i) => i.categorie === "materiel").length} />
+          <StatCard label="Consommables" value={items.filter((i) => i.categorie === "consommable").length} />
+          <StatCard label="À racheter" value={alertes.length} sub={alertes.length > 0 ? "stock bas" : "OK"} accent={alertes.length > 0 ? "#B8792A" : "#1F4A3D"} />
+        </div>
+
+        {alertes.length > 0 && (
+          <div className="rounded-2xl p-4 mb-5" style={{ background: "#FBEEDD" }}>
+            <p className="text-[12px]" style={{ color: "#B8792A", fontWeight: 600 }}>À racheter</p>
+            <p className="text-[13px] mt-1" style={{ color: "#B8792A" }}>{alertes.map((a) => a.nom).join(" · ")}</p>
+          </div>
+        )}
+
+        <div className="flex gap-2 mb-4">
+          <button onClick={() => setOnglet("materiel")} className="flex-1 rounded-xl py-2"
+            style={{ background: onglet === "materiel" ? "#1F4A3D" : "#FFFFFF", border: "1px solid #E7E5DD" }}>
+            <span className="text-[13px]" style={{ color: onglet === "materiel" ? "#FAFAF7" : "#5C5C54", fontWeight: 600 }}>Matériel</span>
+          </button>
+          <button onClick={() => setOnglet("consommable")} className="flex-1 rounded-xl py-2"
+            style={{ background: onglet === "consommable" ? "#1F4A3D" : "#FFFFFF", border: "1px solid #E7E5DD" }}>
+            <span className="text-[13px]" style={{ color: onglet === "consommable" ? "#FAFAF7" : "#5C5C54", fontWeight: 600 }}>Consommables</span>
+          </button>
+        </div>
+
+        {chargement && <p className="text-[13px] text-center py-6" style={{ color: "#8C8C82" }}>{t("chargement")}</p>}
+
+        <div className="rounded-2xl overflow-hidden mb-5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+          {!chargement && liste.length === 0 && (
+            <p className="px-4 py-5 text-[13px] text-center" style={{ color: "#8C8C82" }}>Aucun article dans cette catégorie.</p>
+          )}
+          {liste.map((it, i) => {
+            const bas = it.categorie === "consommable" && Number(it.quantite) <= Number(it.seuil);
+            return (
+              <button key={it.id} onClick={() => setDetail(it)}
+                className="w-full text-left px-4 py-3.5 active:bg-black/[0.02] block"
+                style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none", background: "transparent" }}>
+                <div className="flex items-center justify-between">
+                  <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{it.nom}</p>
+                  {bas && (
+                    <span className="text-[11px] px-2 py-0.5 rounded-full shrink-0"
+                      style={{ background: "#FBEEDD", color: "#B8792A", fontWeight: 600 }}>stock bas</span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between mt-1.5 text-[12px]" style={{ color: "#5C5C54" }}>
+                  <span>{it.quantite} {it.unite}</span>
+                  {it.categorie === "materiel" && <span>{it.etat || "—"}</span>}
+                  {it.categorie === "consommable" && <span>seuil : {it.seuil} {it.unite}</span>}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <button onClick={() => setShowForm(true)} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2"
+          style={{ background: "#1F4A3D" }}>
+          <Plus size={16} color="#FAFAF7" />
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>Ajouter un article</span>
+        </button>
+      </div>
+
+      {showForm && <InventaireForm onClose={() => setShowForm(false)} onSave={enregistrer} />}
+      {modif && <InventaireForm item={modif} onClose={() => setModif(null)} onSave={enregistrer} />}
+      {detail && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-5" style={{ background: "rgba(36,38,31,0.45)" }} onClick={() => setDetail(null)}>
+          <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto", maxWidth: 360 }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 18, fontWeight: 600, color: "#24261F" }}>{detail.nom}</h2>
+              <button onClick={() => setDetail(null)} className="p-1 rounded-full active:bg-black/5"><X size={20} color="#5C5C54" /></button>
+            </div>
+            <p className="text-[13px]" style={{ color: "#5C5C54" }}>
+              {detail.categorie === "materiel" ? "Matériel" : "Consommable"} · {detail.quantite} {detail.unite}
+            </p>
+            {detail.categorie === "materiel" && detail.etat && <p className="text-[12px] mt-1" style={{ color: "#5C5C54" }}>État : {detail.etat}</p>}
+            {detail.categorie === "consommable" && <p className="text-[12px] mt-1" style={{ color: "#5C5C54" }}>Seuil : {detail.seuil} {detail.unite}</p>}
+            {detail.note && <p className="text-[12px] mt-2" style={{ color: "#8C8C82" }}>{detail.note}</p>}
+
+            <div className="flex gap-2 mt-4">
+              <button onClick={() => { setModif(detail); setDetail(null); }} className="flex-1 rounded-xl py-2.5"
+                style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+                <span className="text-[13px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>Modifier</span>
+              </button>
+              <button onClick={() => supprimer(detail.id)} className="flex-1 rounded-xl py-2.5"
+                style={{ background: "#C24A3D" }}>
+                <span className="text-[13px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>Supprimer</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 function InventaireForm({ item, onClose, onSave }) {
   const { t } = useLang();
   const nouveau = !item;

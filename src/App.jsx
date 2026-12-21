@@ -1679,6 +1679,61 @@ function Phytosanitaire({ nav }) {
   };
 
   const aRacheter = produits.filter((p) => Number(p.stock) <= Number(p.seuil));
+     const modifierUtilisation = async (ancienne, nouvelle) => {
+    // 1) maj de la ligne
+    const { error } = await supabase
+      .from("utilisations_phyto")
+      .update({
+        produit_nom: nouvelle.produit_nom,
+        produit_id: nouvelle.produit_id,
+        qte: nouvelle.qte,
+        lot: nouvelle.lot,
+        date_util: nouvelle.date_util,
+      })
+      .eq("id", ancienne.id);
+    if (error) { alert("Erreur Supabase (modif utilisation) : " + error.message); return; }
+
+    // 2) recalcul du stock : on restitue l'ancienne quantité et on déduit la nouvelle
+    let prods = produits;
+    const ancProd = produits.find((p) => p.id === ancienne.produit_id || p.nom === ancienne.produit_nom);
+    const ancVal = parseFloat(String(ancienne.qte).replace(",", "."));
+    if (ancProd && !isNaN(ancVal)) {
+      const st = +(Number(ancProd.stock) + ancVal).toFixed(2);
+      const { error: e1 } = await supabase.from("produits_phyto").update({ stock: st }).eq("id", ancProd.id);
+      if (e1) { alert("Erreur Supabase (maj stock) : " + e1.message); return; }
+      prods = prods.map((p) => p.id === ancProd.id ? { ...p, stock: st } : p);
+    }
+    const nvProd = produits.find((p) => p.id === nouvelle.produit_id || p.nom === nouvelle.produit_nom);
+    const nvVal = parseFloat(String(nouvelle.qte).replace(",", "."));
+    if (nvProd && !isNaN(nvVal)) {
+      const st = Math.max(0, +(Number(nvProd.stock) - nvVal).toFixed(2));
+      const { error: e2 } = await supabase.from("produits_phyto").update({ stock: st }).eq("id", nvProd.id);
+      if (e2) { alert("Erreur Supabase (maj stock) : " + e2.message); return; }
+      prods = prods.map((p) => p.id === nvProd.id ? { ...p, stock: st } : p);
+    }
+
+    setProduits(prods);
+    setHistorique(historique.map((h) => h.id === ancienne.id ? { ...h, ...nouvelle } : h));
+    setUtilModif(null);
+  };
+
+  const supprimerUtilisation = async (u) => {
+    const { error } = await supabase.from("utilisations_phyto").delete().eq("id", u.id);
+    if (error) { alert("Erreur Supabase (suppr utilisation) : " + error.message); return; }
+
+    // restitution du stock du produit
+    const prod = produits.find((p) => p.id === u.produit_id || p.nom === u.produit_nom);
+    const val = parseFloat(String(u.qte).replace(",", "."));
+    if (prod && !isNaN(val)) {
+      const st = +(Number(prod.stock) + val).toFixed(2);
+      const { error: e1 } = await supabase.from("produits_phyto").update({ stock: st }).eq("id", prod.id);
+      if (e1) { alert("Erreur Supabase (maj stock) : " + e1.message); return; }
+      setProduits(produits.map((p) => p.id === prod.id ? { ...p, stock: st } : p));
+    }
+
+    setHistorique(historique.filter((h) => h.id !== u.id));
+    setUtilModif(null);
+  };
   return (
     <div className="pb-24 relative min-h-full">
       <TopBar title={t("titre_phyto")} onBack={() => nav("dashboard")} />

@@ -1654,6 +1654,7 @@ function Phytosanitaire({ nav }) {
           <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("enregistrer_utilisation")}</span>
         </button>
       </div>
+             {showForm && <UtilisationForm produits={produits} onClose={() => setShowForm(false)} onSave={enregistrer} />}
             {produitModif && <ProduitForm produit={produitModif} onClose={() => setProduitModif(null)} onSave={modifierProduit} />}
              {lotsPour && <LotsProduit produit={lotsPour} onClose={() => setLotsPour(null)} />}
     </div>

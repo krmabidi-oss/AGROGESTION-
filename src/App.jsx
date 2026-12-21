@@ -1227,9 +1227,9 @@ function UtilisationForm({ produits, onClose, onSave }) {
     });
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end" style={{ background: "rgba(36,38,31,0.45)" }}>
-      <div className="rounded-t-3xl p-5 pb-8" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto" }}>
+    return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-5" style={{ background: "rgba(36,38,31,0.45)" }} onClick={onClose}>
+      <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto", maxWidth: 360 }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-5">
           <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>{t("nouvelle_utilisation")}</h2>
           <button onClick={onClose} className="p-1 rounded-full active:bg-black/5">

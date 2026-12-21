@@ -1263,6 +1263,93 @@ function UtilisationForm({ produits, onClose, onSave }) {
     </div>
   );
 }
+function UtilisationDetail({ utilisation, produits, onClose, onModifier, onSupprimer }) {
+  const { t } = useLang();
+  const { config } = useFiliere();
+  const [produit, setProduit] = useState(utilisation.produit_nom || "");
+  const [qte, setQte] = useState(utilisation.qte || "");
+  const [lot, setLot] = useState(utilisation.lot || "");
+  const [date, setDate] = useState(utilisation.date_util || "");
+  const [confirmer, setConfirmer] = useState(false);
+
+  const fieldLabel = { fontSize: 11, fontWeight: 600, color: "#5C5C54", letterSpacing: "0.04em", textTransform: "uppercase" };
+  const inputStyle = {
+    width: "100%", marginTop: 6, padding: "11px 12px", borderRadius: 12,
+    border: "1px solid #E7E5DD", background: "#FAFAF7", fontSize: 14, color: "#24261F",
+  };
+  const valide = qte.trim() !== "" && !isNaN(parseFloat(qte.replace(",", ".")));
+
+  const enregistrer = () => {
+    if (!valide) return;
+    const prod = produits.find((p) => p.nom === produit);
+    onModifier(utilisation, {
+      produit_nom: produit,
+      produit_id: prod ? prod.id : utilisation.produit_id,
+      qte: qte.trim(),
+      lot,
+      date_util: date,
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-5" style={{ background: "rgba(36,38,31,0.45)" }} onClick={onClose}>
+      <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto", maxWidth: 360 }} onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>Utilisation</h2>
+          <button onClick={onClose} className="p-1 rounded-full active:bg-black/5"><X size={20} color="#5C5C54" /></button>
+        </div>
+
+        <label style={fieldLabel}>{t("produit")}</label>
+        <select value={produit} onChange={(e) => setProduit(e.target.value)} style={inputStyle}>
+          {produits.map((p) => <option key={p.id} value={p.nom}>{p.nom}</option>)}
+        </select>
+
+        <div className="grid grid-cols-2 gap-3 mt-3">
+          <div>
+            <label style={fieldLabel}>{t("quantite_utilisee")}</label>
+            <input value={qte} onChange={(e) => setQte(e.target.value)} placeholder="ex. 1.5 L" style={inputStyle} />
+          </div>
+          <div>
+            <label style={fieldLabel}>{t(config.uniteKey)}</label>
+            <select value={lot} onChange={(e) => setLot(e.target.value)} style={inputStyle}>
+              {config.unites.map((u) => <option key={u.id} value={u.nom}>{u.nom}</option>)}
+            </select>
+          </div>
+        </div>
+
+        <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>Date</label>
+        <input value={date} onChange={(e) => setDate(e.target.value)} placeholder="ex. 24 août" style={inputStyle} />
+
+        <button onClick={enregistrer} disabled={!valide} className="w-full rounded-2xl py-3.5 mt-5"
+          style={{ background: valide ? "#1F4A3D" : "#C9C9BE" }}>
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>Enregistrer les modifications</span>
+        </button>
+
+        {!confirmer ? (
+          <button onClick={() => setConfirmer(true)} className="w-full rounded-2xl py-3 mt-3"
+            style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+            <span className="text-[13px]" style={{ color: "#C24A3D", fontWeight: 600 }}>Supprimer cette utilisation</span>
+          </button>
+        ) : (
+          <div className="mt-3 rounded-xl p-3" style={{ background: "#FBE4E1" }}>
+            <p className="text-[12px]" style={{ color: "#C24A3D", fontWeight: 600 }}>Confirmer la suppression ?</p>
+            <div className="flex gap-2 mt-2">
+              <button onClick={() => onSupprimer(utilisation)} className="flex-1 rounded-xl py-2.5"
+                style={{ background: "#C24A3D" }}>
+                <span className="text-[13px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>Supprimer</span>
+              </button>
+              <button onClick={() => setConfirmer(false)} className="flex-1 rounded-xl py-2.5"
+                style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+                <span className="text-[13px]" style={{ color: "#5C5C54", fontWeight: 600 }}>Annuler</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function LotsProduit({ produit, onClose }) {
   const { t } = useLang();
   const [lots, setLots] = useState([]);

@@ -1267,7 +1267,8 @@ function LotsProduit({ produit, onClose }) {
   const { t } = useLang();
   const [lots, setLots] = useState([]);
   const [chargement, setChargement] = useState(true);
-  const [edition, setEdition] = useState(null); // lot en cours d'édition ou nouveau (objet)
+  const [edition, setEdition] = useState(false);
+  const [lotId, setLotId] = useState(null);
   const [lot, setLot] = useState({ numero_lot: "", quantite: "", unite: produit.unite || "L", date_achat: "", date_peremption: "" });
   const [supprimerId, setSupprimerId] = useState(null);
 
@@ -1286,13 +1287,15 @@ function LotsProduit({ produit, onClose }) {
   }, [produit]);
 
   const editer = (l) => {
-    setEdition(l ? "lot" : "nouveau");
-    setLot(l
-      ? { numero_lot: l.numero_lot || "", quantite: String(l.quantite ?? ""), unite: l.unite || "L", date_achat: l.date_achat || "", date_peremption: l.date_peremption || "" }
-      : { numero_lot: "", quantite: "", unite: produit.unite || "L", date_achat: "", date_peremption: "" });
-    setLotId(l ? l.id : null);
+    if (l) {
+      setLotId(l.id);
+      setLot({ numero_lot: l.numero_lot || "", quantite: String(l.quantite ?? ""), unite: l.unite || "L", date_achat: l.date_achat || "", date_peremption: l.date_peremption || "" });
+    } else {
+      setLotId(null);
+      setLot({ numero_lot: "", quantite: "", unite: produit.unite || "L", date_achat: "", date_peremption: "" });
+    }
+    setEdition(true);
   };
-  const [lotId, setLotId] = useState(null);
 
   const enregistrer = async () => {
     const valide = lot.quantite !== "" && !isNaN(Number(lot.quantite));
@@ -1317,7 +1320,8 @@ function LotsProduit({ produit, onClose }) {
       if (error) { alert("Erreur Supabase (ajout lot) : " + error.message); return; }
       if (data && data[0]) setLots([data[0], ...lots]);
     }
-    setEdition(null);
+    setEdition(false);
+    setLotId(null);
   };
 
   const supprimer = async (id) => {
@@ -1367,8 +1371,7 @@ function LotsProduit({ produit, onClose }) {
               </p>
             </div>
             <div className="flex gap-1.5 shrink-0">
-              <button onClick={() => editer(l)} className="p-1.5 rounded-full active:bg-black/5"
-                title="Modifier">
+              <button onClick={() => editer(l)} className="p-1.5 rounded-full active:bg-black/5" title="Modifier">
                 <Pencil size={14} color="#1F4A3D" />
               </button>
               {supprimerId === l.id ? (
@@ -1379,8 +1382,7 @@ function LotsProduit({ produit, onClose }) {
                     style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", color: "#5C5C54", fontWeight: 600 }}>Non</button>
                 </>
               ) : (
-                <button onClick={() => setSupprimerId(l.id)} className="p-1.5 rounded-full active:bg-black/5"
-                  title="Supprimer">
+                <button onClick={() => setSupprimerId(l.id)} className="p-1.5 rounded-full active:bg-black/5" title="Supprimer">
                   <X size={14} color="#C24A3D" />
                 </button>
               )}
@@ -1419,7 +1421,7 @@ function LotsProduit({ produit, onClose }) {
             </div>
 
             <div className="flex gap-2 mt-4">
-              <button onClick={() => setEdition(null)} className="flex-1 rounded-xl py-2.5"
+              <button onClick={() => { setEdition(false); setLotId(null); }} className="flex-1 rounded-xl py-2.5"
                 style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
                 <span className="text-[13px]" style={{ color: "#5C5C54", fontWeight: 600 }}>Annuler</span>
               </button>

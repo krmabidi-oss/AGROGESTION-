@@ -2845,78 +2845,218 @@ function RapportForm({ onClose, onSave }) {
     </div>
   );
 }
+function RapportForm({ rapport, onClose, onSave }) {
+  const nouveau = !rapport;
+  const [dateRapport, setDateRapport] = useState(rapport?.date_rapport || "");
+  const [heure, setHeure] = useState(rapport?.heure || "");
+  const [auteur, setAuteur] = useState(rapport?.auteur || "");
+  const [lot, setLot] = useState(rapport?.lot || "");
+  const [tache, setTache] = useState(rapport?.tache || "");
+  const [observation, setObservation] = useState(rapport?.observation || "");
+
+  const fieldLabel = { fontSize: 11, fontWeight: 600, color: "#5C5C54", letterSpacing: "0.04em", textTransform: "uppercase" };
+  const inputStyle = {
+    width: "100%", marginTop: 6, padding: "11px 12px", borderRadius: 12,
+    border: "1px solid #E7E5DD", background: "#FAFAF7", fontSize: 14, color: "#24261F",
+  };
+  const valide = observation.trim() !== "" || lot.trim() !== "" || tache.trim() !== "";
+
+  const submit = () => {
+    if (!valide) return;
+    onSave({
+      ...(rapport ? { id: rapport.id } : {}),
+      date_rapport: dateRapport.trim(),
+      heure: heure.trim(),
+      auteur: auteur.trim(),
+      lot: lot.trim(),
+      tache: tache.trim(),
+      observation: observation.trim(),
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-5" style={{ background: "rgba(36,38,31,0.45)" }} onClick={onClose}>
+      <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto", maxWidth: 360 }} onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>{nouveau ? "Nouveau rapport" : "Modifier le rapport"}</h2>
+          <button onClick={onClose} className="p-1 rounded-full active:bg-black/5"><X size={20} color="#5C5C54" /></button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label style={fieldLabel}>Date</label>
+            <input value={dateRapport} onChange={(e) => setDateRapport(e.target.value)} placeholder="ex. 24 août" style={inputStyle} />
+          </div>
+          <div>
+            <label style={fieldLabel}>Heure</label>
+            <input value={heure} onChange={(e) => setHeure(e.target.value)} placeholder="ex. 09:30" style={inputStyle} />
+          </div>
+        </div>
+
+        <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>Auteur</label>
+        <input value={auteur} onChange={(e) => setAuteur(e.target.value)} placeholder="ex. Jean" style={inputStyle} />
+
+        <div className="grid grid-cols-2 gap-3 mt-3">
+          <div>
+            <label style={fieldLabel}>Lot / parcelle</label>
+            <input value={lot} onChange={(e) => setLot(e.target.value)} placeholder="ex. Lot Nord" style={inputStyle} />
+          </div>
+          <div>
+            <label style={fieldLabel}>Tâche</label>
+            <input value={tache} onChange={(e) => setTache(e.target.value)} placeholder="ex. Arrosage" style={inputStyle} />
+          </div>
+        </div>
+
+        <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>Observation</label>
+        <textarea value={observation} onChange={(e) => setObservation(e.target.value)} rows={4}
+          placeholder="Décrivez ce qui a été fait, les observations..."
+          style={{ ...inputStyle, resize: "vertical", fontFamily: "inherit" }} />
+
+        <button onClick={submit} disabled={!valide} className="w-full rounded-2xl py-3.5 mt-5"
+          style={{ background: valide ? "#1F4A3D" : "#C9C9BE" }}>
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{nouveau ? "Ajouter le rapport" : "Enregistrer les modifications"}</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Rapports({ nav }) {
-  const { t, lang } = useLang();
-  const [rapports, setRapports] = useState(RAPPORTS_INIT);
+  const { t } = useLang();
+  const [rapports, setRapports] = useState([]);
+  const [chargement, setChargement] = useState(true);
   const [showForm, setShowForm] = useState(false);
-  const [expanded, setExpanded] = useState(null);
+  const [modif, setModif] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [supprEnCours, setSupprEnCours] = useState(false);
 
-  const ajouter = (r) => { setRapports([r, ...rapports]); setShowForm(false); };
+  useEffect(() => {
+    let annule = false;
+    (async () => {
+      const explId = await getExploitationId();
+      if (!explId || annule) return;
+      const { data, error } = await supabase
+        .from("rapports")
+        .select("id, date_rapport, heure, auteur, lot, tache, observation, medias")
+        .eq("exploitation", explId)
+        .order("id", { ascending: false });
+      if (error) { setChargement(false); alert("Erreur Supabase (rapports) : " + error.message); return; }
+      if (!annule) { setRapports(data || []); setChargement(false); }
+    })();
+    return () => { annule = true; };
+  }, []);
 
-  const localeMap = { fr: "fr-FR", en: "en-US", sw: "sw-KE", ln: "fr-CD", kg: "fr-CD", lu: "fr-CD" };
-  const locale = localeMap[lang] || "fr-FR";
+  const enregistrer = async (rapport) => {
+    const explId = await getExploitationId();
+    if (!explId) return;
+    if (rapport.id) {
+      const { error } = await supabase.from("rapports").update({
+        date_rapport: rapport.date_rapport, heure: rapport.heure, auteur: rapport.auteur,
+        lot: rapport.lot, tache: rapport.tache, observation: rapport.observation,
+      }).eq("id", rapport.id);
+      if (error) { alert("Erreur Supabase (modif rapport) : " + error.message); return; }
+      setRapports((prev) => prev.map((x) => x.id === rapport.id ? { ...x, ...rapport } : x));
+    } else {
+      const { data, error } = await supabase.from("rapports").insert({
+        exploitation: explId,
+        date_rapport: rapport.date_rapport, heure: rapport.heure, auteur: rapport.auteur,
+        lot: rapport.lot, tache: rapport.tache, observation: rapport.observation,
+      }).select();
+      if (error) { alert("Erreur Supabase (ajout rapport) : " + error.message); return; }
+      if (data && data[0]) setRapports((prev) => [data[0], ...prev]);
+    }
+    setShowForm(false);
+    setModif(null);
+  };
 
-  const groupes = rapports.reduce((acc, r) => {
-    (acc[r.date] = acc[r.date] || []).push(r);
-    return acc;
-  }, {});
+  const supprimer = async (id) => {
+    setSupprEnCours(true);
+    const { error } = await supabase.from("rapports").delete().eq("id", id);
+    setSupprEnCours(false);
+    if (error) { alert("Erreur Supabase (suppr rapport) : " + error.message); return; }
+    setRapports((prev) => prev.filter((x) => x.id !== id));
+    setDetail(null);
+  };
 
   return (
     <div className="pb-24 relative min-h-full">
-      <TopBar title={t("titre_rapports")} onBack={() => nav("employes")} />
+      <TopBar title="Rapports" onBack={() => nav("dashboard")} />
       <div className="px-5">
+
         <div className="flex gap-3 mb-5">
-          <StatCard label={t("ce_mois")} value={rapports.length} sub={t("archives")} />
-          <StatCard label={t("aujourdhui")} value={rapports.filter((r) => r.date === new Date().toLocaleDateString(locale, { day: "2-digit", month: "long", year: "numeric" })).length} sub={t("soumis")} />
+          <StatCard label="Rapports" value={rapports.length} />
+          <StatCard label="Dernier" value={rapports.length > 0 ? (rapports[0].date_rapport || "—") : "—"} />
         </div>
 
-        {Object.entries(groupes).map(([date, items]) => (
-          <div key={date} className="mb-5">
-            <div className="flex items-center gap-2 mb-2">
-              <Calendar size={13} color="#1F4A3D" />
-              <p className="text-[13px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>{date}</p>
-            </div>
-            <div className="rounded-2xl overflow-hidden" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
-              {items.map((r, i) => {
-                const open = expanded === r.id;
-                return (
-                  <div key={r.id} style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
-                    <button onClick={() => setExpanded(open ? null : r.id)} className="w-full px-4 py-3.5 text-left active:bg-black/[0.02]">
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex-1 min-w-0">
-                          <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{r.auteur} · {r.lot}</p>
-                          <p className="text-[12px] mt-0.5 truncate" style={{ color: "#5C5C54" }}>{r.tache} · {r.heure}</p>
-                        </div>
-                        <ChevronRight size={16} color="#8C8C82" style={{ transform: open ? "rotate(90deg)" : "none" }} />
-                      </div>
-                    </button>
-                    {open && (
-                      <div className="px-4 pb-4">
-                        <p className="text-[13px] leading-relaxed" style={{ color: "#3D3D3A" }}>{r.observation}</p>
-                        {r.medias.length > 0 && (
-                          <div className="flex gap-2 mt-3">
-                            {r.medias.map((m, mi) => (
-                              <div key={mi} className="w-14 h-14 rounded-lg flex items-center justify-center" style={{ background: "#EAF2EA" }}>
-                                {m.type === "photo" ? <Camera size={18} color="#1F4A3D" /> : <Video size={18} color="#1F4A3D" />}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+        {chargement && <p className="text-[13px] text-center py-6" style={{ color: "#8C8C82" }}>{t("chargement")}</p>}
 
-        <button onClick={() => setShowForm(true)} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: "#1F4A3D" }}>
+        <p className="text-[13px] uppercase tracking-wider mb-3" style={{ color: "#24261F", fontWeight: 600, letterSpacing: "0.05em" }}>Historique</p>
+        <div className="rounded-2xl overflow-hidden mb-5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+          {!chargement && rapports.length === 0 && (
+            <p className="px-4 py-5 text-[13px] text-center" style={{ color: "#8C8C82" }}>Aucun rapport pour le moment.</p>
+          )}
+          {rapports.map((r, i) => (
+            <button key={r.id} type="button" onClick={() => setDetail(r)}
+              className="w-full text-left px-4 py-3.5 active:bg-black/[0.02] block"
+              style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none", background: "transparent" }}>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>
+                  {r.tache || r.lot || "Rapport"}
+                </p>
+                <span className="text-[11px] shrink-0" style={{ color: "#8C8C82" }}>
+                  {[r.date_rapport, r.heure].filter(Boolean).join(" · ")}
+                </span>
+              </div>
+              <p className="text-[12px] mt-1" style={{ color: "#5C5C54" }}>
+                {[r.lot, r.auteur].filter(Boolean).join(" · ")}
+              </p>
+              {r.observation && (
+                <p className="text-[12px] mt-1" style={{ color: "#8C8C82", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {r.observation}
+                </p>
+              )}
+            </button>
+          ))}
+        </div>
+
+        <button onClick={() => setShowForm(true)} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2"
+          style={{ background: "#1F4A3D" }}>
           <Plus size={16} color="#FAFAF7" />
-          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("nouveau_rapport")}</span>
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>Ajouter un rapport</span>
         </button>
       </div>
-      {showForm && <RapportForm onClose={() => setShowForm(false)} onSave={ajouter} />}
+
+      {showForm && <RapportForm onClose={() => setShowForm(false)} onSave={enregistrer} />}
+      {modif && <RapportForm rapport={modif} onClose={() => setModif(null)} onSave={enregistrer} />}
+      {detail && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-5" style={{ background: "rgba(36,38,31,0.45)" }} onClick={() => setDetail(null)}>
+          <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto", maxWidth: 360 }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 18, fontWeight: 600, color: "#24261F" }}>
+                {detail.tache || detail.lot || "Rapport"}
+              </h2>
+              <button onClick={() => setDetail(null)} className="p-1 rounded-full active:bg-black/5"><X size={20} color="#5C5C54" /></button>
+            </div>
+            {(detail.date_rapport || detail.heure) && (
+              <p className="text-[12px]" style={{ color: "#5C5C54" }}>{[detail.date_rapport, detail.heure].filter(Boolean).join(" · ")}</p>
+            )}
+            {detail.lot && <p className="text-[12px] mt-1" style={{ color: "#5C5C54" }}>Lot / parcelle : {detail.lot}</p>}
+            {detail.auteur && <p className="text-[12px] mt-1" style={{ color: "#5C5C54" }}>Auteur : {detail.auteur}</p>}
+            {detail.observation && <p className="text-[13px] mt-3" style={{ color: "#24261F", whiteSpace: "pre-wrap" }}>{detail.observation}</p>}
+
+            <div className="flex gap-2 mt-5">
+              <button type="button" onClick={() => { const d = detail; setDetail(null); setModif(d); }} className="flex-1 rounded-xl py-2.5"
+                style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+                <span className="text-[13px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>Modifier</span>
+              </button>
+              <button type="button" disabled={supprEnCours} onClick={() => supprimer(detail.id)} className="flex-1 rounded-xl py-2.5"
+                style={{ background: supprEnCours ? "#C9C9BE" : "#C24A3D" }}>
+                <span className="text-[13px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{supprEnCours ? "Suppression..." : "Supprimer"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

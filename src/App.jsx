@@ -2493,10 +2493,10 @@ function TacheForm({ tache, onClose, onSave }) {
     });
   };
 
-  const prios = [
-    { id: "basse", label: "Basse" },
-    { id: "normale", label: "Normale" },
-    { id: "haute", label: "Haute" },
+    const prios = [
+    { id: "Basse", label: "Basse" },
+    { id: "Normale", label: "Normale" },
+    { id: "Haute", label: "Haute" },
   ];
 
   return (

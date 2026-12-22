@@ -3324,10 +3324,12 @@ function Equipe({ nav }) {
         ) : (
           <div className="rounded-2xl overflow-hidden" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
             {membres.map((m, i) => (
-              <button type="button" key={m.id} onClick={() => setFiche(m)}
+                          <button type="button" key={m.id} onClick={() => setFiche(m)}
                 className="w-full px-4 py-3.5 flex items-center gap-3 text-left active:bg-black/[0.02]"
                 style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
-                <Users size={18} color="#1F4A3D" />
+                <span onClick={(e) => { e.stopPropagation(); basculerPresent(m); }} className="cursor-pointer">
+                  {m.present ? <CheckCircle2 size={20} color="#1F4A3D" /> : <Circle size={20} color="#C9C9BE" />}
+                </span>
                 <div className="flex-1 min-w-0">
                   <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{m.nom}</p>
                   <p className="text-[12px] mt-0.5 truncate" style={{ color: "#5C5C54" }}>

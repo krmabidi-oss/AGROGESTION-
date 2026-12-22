@@ -2474,7 +2474,7 @@ function TacheForm({ tache, onClose, onSave }) {
   const [lot, setLot] = useState(tache?.lot || "");
   const [assigne, setAssigne] = useState(tache?.assigne || "");
   const [echeance, setEcheance] = useState(tache?.echeance || "");
-  const [priorite, setPriorite] = useState(tache?.priorite || "normale");
+  const [priorite, setPriorite] = useState(tache?.priorite || "Normale");
   const [fait, setFait] = useState(!!tache?.fait);
 
   const fieldLabel = { fontSize: 11, fontWeight: 600, color: "#5C5C54", letterSpacing: "0.04em", textTransform: "uppercase" };

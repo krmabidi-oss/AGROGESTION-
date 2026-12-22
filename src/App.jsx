@@ -3185,7 +3185,7 @@ function EquipeForm({ membre, onSave, onClose }) {
     if (enregistre || !nom.trim()) return;
     setEnregistre(true);
     try {
-      await onSave({ id: membre?.id, nom: nom.trim(), role: role.trim(), telephone: telephone.trim(), note: note.trim() });
+            await onSave({ id: membre?.id, nom: nom.trim(), role: role.trim(), telephone: telephone.trim(), note: note.trim(), present });
       onClose();
     } finally {
       setEnregistre(false);

@@ -3148,7 +3148,7 @@ function App() {
     carte: () => <CarteEcran nav={setScreen} />,
     pepiniere: () => <Pepiniere nav={setScreen} />,
     recoltes: () => <Recoltes nav={setScreen} />,
-    employes: () => <Employes nav={setScreen} />,
+    employes: () => <Equipe nav={setScreen} />,
     taches: () => <Taches nav={setScreen} />,
     meteo: () => <Meteo nav={setScreen} />,
     rapports: () => <Rapports nav={setScreen} />,

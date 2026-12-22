@@ -2611,11 +2611,10 @@ function Taches({ nav }) {
   const aFaire = taches.filter((x) => !x.fait);
   const terminees = taches.filter((x) => x.fait);
 
-  const couleurPrio = (p) =>
-    p === "haute" ? { bg: "#FBE4E1", fg: "#C24A3D" } :
-    p === "basse" ? { bg: "#EAF2EA", fg: "#1F4A3D" } :
+   const couleurPrio = (p) =>
+    p === "Haute" ? { bg: "#FBE4E1", fg: "#C24A3D" } :
+    p === "Basse" ? { bg: "#EAF2EA", fg: "#1F4A3D" } :
     { bg: "#EDEBE4", fg: "#5C5C54" };
-
   return (
     <div className="pb-24 relative min-h-full">
       <TopBar title="Tâches" onBack={() => nav("dashboard")} />

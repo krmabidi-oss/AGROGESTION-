@@ -3292,7 +3292,15 @@ function Equipe({ nav }) {
   };
 
   const responsables = membres.filter(m => (m.role || "").trim().length > 0).length;
-
+  const basculerPresent = async (m) => {
+    try {
+      const { error } = await supabase.from("equipe").update({ present: !m.present }).eq("id", m.id);
+      if (error) throw error;
+      setMembres(membres.map(x => x.id === m.id ? { ...x, present: !m.present } : x));
+    } catch (e) {
+      alert("Erreur Supabase (equipe) : " + (e.message || JSON.stringify(e)));
+    }
+  };
   return (
     <div className="pb-24">
       <TopBar title={t("titre_equipe")} onBack={() => nav("dashboard")} />

@@ -3177,6 +3177,8 @@ function EquipeForm({ membre, onSave, onClose }) {
   const [role, setRole] = useState(membre?.role || "");
   const [telephone, setTelephone] = useState(membre?.telephone || "");
   const [note, setNote] = useState(membre?.note || "");
+  const [present, setPresent] = useState(membre?.present ?? true);
+
   const [enregistre, setEnregistre] = useState(false);
 
   const valider = async () => {

@@ -3226,6 +3226,11 @@ function EquipeForm({ membre, onSave, onClose }) {
           className="w-full rounded-xl py-3 text-[14px] disabled:opacity-50"
           style={{ background: "#1F4A3D", color: "#FAFAF7", fontWeight: 600 }}>
           {enregistre ? "Enregistrement..." : "Enregistrer"}
+                   <label className="flex items-center gap-2 mb-4 text-[13px]" style={{ color: "#24261F" }}>
+          <input type="checkbox" checked={present} onChange={(e) => setPresent(e.target.checked)} />
+          Présent aujourd'hui
+        </label>
+
         </button>
       </div>
     </div>

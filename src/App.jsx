@@ -2468,65 +2468,75 @@ function Employes({ nav }) {
 }
 
 /* ---------------- TÂCHES ---------------- */
-function TacheForm({ onClose, onSave }) {
-  const { t } = useLang();
-  const [titre, setTitre] = useState("");
-  const [lot, setLot] = useState(PARCELLES[0].nom);
-  const [assigne, setAssigne] = useState(OUVRIERS[0]);
-  const [priorite, setPriorite] = useState("Normale");
-  const [echeance, setEcheance] = useState("Auj.");
-
-  const submit = () => {
-    if (!titre.trim()) return;
-    onSave({ id: Date.now(), titre, lot, assigne, priorite, echeance, fait: false });
-  };
+function TacheForm({ tache, onClose, onSave }) {
+  const nouveau = !tache;
+  const [titre, setTitre] = useState(tache?.titre || "");
+  const [lot, setLot] = useState(tache?.lot || "");
+  const [assigne, setAssigne] = useState(tache?.assigne || "");
+  const [echeance, setEcheance] = useState(tache?.echeance || "");
+  const [priorite, setPriorite] = useState(tache?.priorite || "normale");
+  const [fait, setFait] = useState(!!tache?.fait);
 
   const fieldLabel = { fontSize: 11, fontWeight: 600, color: "#5C5C54", letterSpacing: "0.04em", textTransform: "uppercase" };
-  const select = { width: "100%", marginTop: 6, padding: "11px 12px", borderRadius: 12, border: "1px solid #E7E5DD", background: "#FAFAF7", fontSize: 14, color: "#24261F" };
+  const inputStyle = {
+    width: "100%", marginTop: 6, padding: "11px 12px", borderRadius: 12,
+    border: "1px solid #E7E5DD", background: "#FAFAF7", fontSize: 14, color: "#24261F",
+  };
+  const valide = titre.trim() !== "";
+
+  const submit = () => {
+    if (!valide) return;
+    onSave({
+      ...(tache ? { id: tache.id } : {}),
+      titre: titre.trim(), lot: lot.trim(), assigne: assigne.trim(),
+      echeance: echeance.trim(), priorite, fait,
+    });
+  };
+
+  const prios = [
+    { id: "basse", label: "Basse" },
+    { id: "normale", label: "Normale" },
+    { id: "haute", label: "Haute" },
+  ];
 
   return (
-    <div className="absolute inset-0 z-20 flex flex-col justify-end" style={{ background: "rgba(36,38,31,0.4)" }}>
-      <div className="rounded-t-3xl p-5 pb-8" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto" }}>
-        <div className="flex items-center justify-between mb-5">
-          <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>{t("nouvelle_tache")}</h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-5" style={{ background: "rgba(36,38,31,0.45)" }} onClick={onClose}>
+      <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto", maxWidth: 360 }} onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>{nouveau ? "Nouvelle tâche" : "Modifier la tâche"}</h2>
           <button onClick={onClose} className="p-1 rounded-full active:bg-black/5"><X size={20} color="#5C5C54" /></button>
         </div>
-        <label style={fieldLabel}>{t("description_tache")}</label>
-        <input value={titre} onChange={(e) => setTitre(e.target.value)} placeholder="ex. Récolte cerises mûres" style={select} autoFocus />
-        <div className="grid grid-cols-2 gap-3 mt-3">
-          <div>
-            <label style={fieldLabel}>{t("parcelle")}</label>
-            <select value={lot} onChange={(e) => setLot(e.target.value)} style={select}>
-              {PARCELLES.map((p) => <option key={p.id} value={p.nom}>{p.nom}</option>)}
-            </select>
-          </div>
-          <div>
-            <label style={fieldLabel}>{t("assigner_a")}</label>
-            <select value={assigne} onChange={(e) => setAssigne(e.target.value)} style={select}>
-              {OUVRIERS.map((o) => <option key={o} value={o}>{o}</option>)}
-            </select>
-          </div>
+
+        <label style={fieldLabel}>Titre</label>
+        <input value={titre} onChange={(e) => setTitre(e.target.value)} placeholder="ex. Arroser les germoirs" style={inputStyle} />
+
+        <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>Lot / parcelle</label>
+        <input value={lot} onChange={(e) => setLot(e.target.value)} placeholder="ex. Lot Nord" style={inputStyle} />
+
+        <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>Assigné à</label>
+        <input value={assigne} onChange={(e) => setAssigne(e.target.value)} placeholder="ex. Jean" style={inputStyle} />
+
+        <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>Échéance</label>
+        <input value={echeance} onChange={(e) => setEcheance(e.target.value)} placeholder="ex. Aujourd'hui, 24 août" style={inputStyle} />
+
+        <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>Priorité</label>
+        <div className="flex gap-2 mt-2">
+          {prios.map((p) => (
+            <button key={p.id} type="button" onClick={() => setPriorite(p.id)} className="flex-1 rounded-xl py-2"
+              style={{ background: priorite === p.id ? "#1F4A3D" : "#FAFAF7", border: "1px solid #E7E5DD" }}>
+              <span className="text-[12px]" style={{ color: priorite === p.id ? "#FAFAF7" : "#5C5C54", fontWeight: 600 }}>{p.label}</span>
+            </button>
+          ))}
         </div>
-        <div className="grid grid-cols-2 gap-3 mt-3">
-          <div>
-            <label style={fieldLabel}>{t("priorite")}</label>
-            <select value={priorite} onChange={(e) => setPriorite(e.target.value)} style={select}>
-              <option value="Basse">{t("basse")}</option>
-              <option value="Normale">{t("normale")}</option>
-              <option value="Haute">{t("haute")}</option>
-            </select>
-          </div>
-          <div>
-            <label style={fieldLabel}>{t("echeance")}</label>
-            <select value={echeance} onChange={(e) => setEcheance(e.target.value)} style={select}>
-              <option value="Auj.">{t("auj")}</option>
-              <option value="Demain">{t("demain")}</option>
-              <option value="Cette semaine">{t("cette_sem")}</option>
-            </select>
-          </div>
-        </div>
-        <button onClick={submit} className="w-full rounded-2xl py-3.5 mt-5" style={{ background: titre.trim() ? "#1F4A3D" : "#C9C9BE" }} disabled={!titre.trim()}>
-          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("creer_tache")}</span>
+
+        <label className="flex items-center gap-2 mt-4">
+          <input type="checkbox" checked={fait} onChange={(e) => setFait(e.target.checked)} />
+          <span className="text-[13px]" style={{ color: "#24261F" }}>Tâche terminée</span>
+        </label>
+
+        <button onClick={submit} disabled={!valide} className="w-full rounded-2xl py-3.5 mt-5"
+          style={{ background: valide ? "#1F4A3D" : "#C9C9BE" }}>
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{nouveau ? "Ajouter la tâche" : "Enregistrer les modifications"}</span>
         </button>
       </div>
     </div>
@@ -2535,70 +2545,174 @@ function TacheForm({ onClose, onSave }) {
 
 function Taches({ nav }) {
   const { t } = useLang();
-  const [taches, setTaches] = useState(TACHES_INIT);
+  const [taches, setTaches] = useState([]);
+  const [chargement, setChargement] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [modif, setModif] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [supprEnCours, setSupprEnCours] = useState(false);
 
-  const toggleFait = (id) => setTaches(taches.map((tk) => tk.id === id ? { ...tk, fait: !tk.fait } : tk));
-  const ajouter = (nv) => { setTaches([nv, ...taches]); setShowForm(false); };
+  useEffect(() => {
+    let annule = false;
+    (async () => {
+      const explId = await getExploitationId();
+      if (!explId || annule) return;
+      const { data, error } = await supabase
+        .from("taches")
+        .select("id, titre, lot, assigne, priorite, echeance, fait")
+        .eq("exploitation", explId)
+        .order("id", { ascending: false });
+      if (error) { setChargement(false); alert("Erreur Supabase (taches) : " + error.message); return; }
+      if (!annule) { setTaches(data || []); setChargement(false); }
+    })();
+    return () => { annule = true; };
+  }, []);
 
-  const prioriteLabel = (p) => p === "Haute" ? t("haute") : p === "Basse" ? t("basse") : t("normale");
-  const prioriteStyle = (p) =>
-    p === "Haute" ? { background: "#FBEEDD", color: "#B8792A" } :
-    p === "Basse" ? { background: "#EFEEE8", color: "#8C8C82" } :
-    { background: "#EAF2EA", color: "#1F4A3D" };
+  const enregistrer = async (tache) => {
+    const explId = await getExploitationId();
+    if (!explId) return;
+    if (tache.id) {
+      const { error } = await supabase.from("taches").update({
+        titre: tache.titre, lot: tache.lot, assigne: tache.assigne,
+        echeance: tache.echeance, priorite: tache.priorite, fait: tache.fait,
+      }).eq("id", tache.id);
+      if (error) { alert("Erreur Supabase (modif tache) : " + error.message); return; }
+      setTaches((prev) => prev.map((x) => x.id === tache.id ? { ...x, ...tache } : x));
+    } else {
+      const { data, error } = await supabase.from("taches").insert({
+        exploitation: explId,
+        titre: tache.titre, lot: tache.lot, assigne: tache.assigne,
+        echeance: tache.echeance, priorite: tache.priorite, fait: tache.fait,
+      }).select();
+      if (error) { alert("Erreur Supabase (ajout tache) : " + error.message); return; }
+      if (data && data[0]) setTaches((prev) => [data[0], ...prev]);
+    }
+    setShowForm(false);
+    setModif(null);
+  };
 
-  const enCours = taches.filter((tk) => !tk.fait);
-  const terminees = taches.filter((tk) => tk.fait);
+  const basculerFait = async (tache) => {
+    const nouveauFait = !tache.fait;
+    const { error } = await supabase.from("taches").update({ fait: nouveauFait }).eq("id", tache.id);
+    if (error) { alert("Erreur Supabase (maj tache) : " + error.message); return; }
+    setTaches((prev) => prev.map((x) => x.id === tache.id ? { ...x, fait: nouveauFait } : x));
+    setDetail((d) => d && d.id === tache.id ? { ...d, fait: nouveauFait } : d);
+  };
+
+  const supprimer = async (id) => {
+    setSupprEnCours(true);
+    const { error } = await supabase.from("taches").delete().eq("id", id);
+    setSupprEnCours(false);
+    if (error) { alert("Erreur Supabase (suppr tache) : " + error.message); return; }
+    setTaches((prev) => prev.filter((x) => x.id !== id));
+    setDetail(null);
+  };
+
+  const aFaire = taches.filter((x) => !x.fait);
+  const terminees = taches.filter((x) => x.fait);
+
+  const couleurPrio = (p) =>
+    p === "haute" ? { bg: "#FBE4E1", fg: "#C24A3D" } :
+    p === "basse" ? { bg: "#EAF2EA", fg: "#1F4A3D" } :
+    { bg: "#EDEBE4", fg: "#5C5C54" };
 
   return (
     <div className="pb-24 relative min-h-full">
-      <TopBar title={t("titre_taches")} onBack={() => nav("employes")} />
+      <TopBar title="Tâches" onBack={() => nav("dashboard")} />
       <div className="px-5">
+
         <div className="flex gap-3 mb-5">
-          <StatCard label={t("en_cours")} value={enCours.length} sub={t("a_realiser")} />
-          <StatCard label={t("terminees")} value={terminees.length} sub={t("cette_semaine")} />
+          <StatCard label="À faire" value={aFaire.length} accent={aFaire.length > 0 ? "#B8792A" : "#1F4A3D"} />
+          <StatCard label="Terminées" value={terminees.length} />
         </div>
 
-        <p className="text-[13px] uppercase tracking-wider mb-3" style={{ color: "#24261F", fontWeight: 600, letterSpacing: "0.05em" }}>{t("a_faire")}</p>
+        {chargement && <p className="text-[13px] text-center py-6" style={{ color: "#8C8C82" }}>{t("chargement")}</p>}
+
+        <p className="text-[13px] uppercase tracking-wider mb-3" style={{ color: "#24261F", fontWeight: 600, letterSpacing: "0.05em" }}>À faire</p>
         <div className="rounded-2xl overflow-hidden mb-5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
-          {enCours.length === 0 && <p className="px-4 py-5 text-[13px] text-center" style={{ color: "#8C8C82" }}>{t("aucune_tache")}</p>}
-          {enCours.map((tk, i) => (
-            <button key={tk.id} onClick={() => toggleFait(tk.id)} className="w-full px-4 py-3.5 flex items-start gap-3 text-left active:bg-black/[0.02]" style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
-              <Circle size={20} color="#C9C9BE" className="mt-0.5 shrink-0" />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{tk.titre}</p>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ ...prioriteStyle(tk.priorite), fontWeight: 600 }}>{prioriteLabel(tk.priorite)}</span>
+          {!chargement && aFaire.length === 0 && (
+            <p className="px-4 py-5 text-[13px] text-center" style={{ color: "#8C8C82" }}>Aucune tâche à faire.</p>
+          )}
+          {aFaire.map((ta, i) => {
+            const c = couleurPrio(ta.priorite);
+            return (
+              <button key={ta.id} type="button" onClick={() => setDetail(ta)}
+                className="w-full text-left px-4 py-3.5 active:bg-black/[0.02] block"
+                style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none", background: "transparent" }}>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{ta.titre}</p>
+                  <span className="text-[11px] px-2 py-0.5 rounded-full shrink-0" style={{ background: c.bg, color: c.fg, fontWeight: 600 }}>
+                    {ta.priorite}
+                  </span>
                 </div>
-                <p className="text-[12px] mt-0.5" style={{ color: "#5C5C54" }}>{tk.lot} · {tk.assigne} · {tk.echeance}</p>
-              </div>
+                {(ta.lot || ta.assigne || ta.echeance) && (
+                  <p className="text-[12px] mt-1" style={{ color: "#5C5C54" }}>
+                    {[ta.echeance, ta.lot, ta.assigne].filter(Boolean).join(" · ")}
+                  </p>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <p className="text-[13px] uppercase tracking-wider mb-3" style={{ color: "#24261F", fontWeight: 600, letterSpacing: "0.05em" }}>Terminées</p>
+        <div className="rounded-2xl overflow-hidden mb-5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+          {!chargement && terminees.length === 0 && (
+            <p className="px-4 py-5 text-[13px] text-center" style={{ color: "#8C8C82" }}>Aucune tâche terminée.</p>
+          )}
+          {terminees.map((ta, i) => (
+            <button key={ta.id} type="button" onClick={() => setDetail(ta)}
+              className="w-full text-left px-4 py-3.5 active:bg-black/[0.02] block"
+              style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none", background: "transparent" }}>
+              <p className="text-[14px]" style={{ color: "#8C8C82", fontWeight: 600, textDecoration: "line-through" }}>{ta.titre}</p>
+              {(ta.echeance || ta.lot || ta.assigne) && (
+                <p className="text-[12px] mt-1" style={{ color: "#8C8C82" }}>
+                  {[ta.echeance, ta.lot, ta.assigne].filter(Boolean).join(" · ")}
+                </p>
+              )}
             </button>
           ))}
         </div>
 
-        {terminees.length > 0 && (
-          <>
-            <p className="text-[13px] uppercase tracking-wider mb-3" style={{ color: "#24261F", fontWeight: 600, letterSpacing: "0.05em" }}>{t("terminees")}</p>
-            <div className="rounded-2xl overflow-hidden mb-5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
-              {terminees.map((tk, i) => (
-                <button key={tk.id} onClick={() => toggleFait(tk.id)} className="w-full px-4 py-3.5 flex items-start gap-3 text-left active:bg-black/[0.02]" style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
-                  <CheckCircle2 size={20} color="#1F4A3D" className="mt-0.5 shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[14px] line-through" style={{ color: "#8C8C82", fontWeight: 600 }}>{tk.titre}</p>
-                    <p className="text-[12px] mt-0.5" style={{ color: "#8C8C82" }}>{tk.lot} · {tk.assigne}</p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-
-        <button onClick={() => setShowForm(true)} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: "#1F4A3D" }}>
+        <button onClick={() => setShowForm(true)} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2"
+          style={{ background: "#1F4A3D" }}>
           <Plus size={16} color="#FAFAF7" />
-          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("creer_tache")}</span>
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>Ajouter une tâche</span>
         </button>
       </div>
-      {showForm && <TacheForm onClose={() => setShowForm(false)} onSave={ajouter} />}
+
+      {showForm && <TacheForm onClose={() => setShowForm(false)} onSave={enregistrer} />}
+      {modif && <TacheForm tache={modif} onClose={() => setModif(null)} onSave={enregistrer} />}
+      {detail && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-5" style={{ background: "rgba(36,38,31,0.45)" }} onClick={() => setDetail(null)}>
+          <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto", maxWidth: 360 }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 18, fontWeight: 600, color: "#24261F" }}>{detail.titre}</h2>
+              <button onClick={() => setDetail(null)} className="p-1 rounded-full active:bg-black/5"><X size={20} color="#5C5C54" /></button>
+            </div>
+            {detail.echeance && <p className="text-[12px]" style={{ color: "#5C5C54" }}>Échéance : {detail.echeance}</p>}
+            {detail.lot && <p className="text-[12px] mt-1" style={{ color: "#5C5C54" }}>Lot / parcelle : {detail.lot}</p>}
+            {detail.assigne && <p className="text-[12px] mt-1" style={{ color: "#5C5C54" }}>Assigné à : {detail.assigne}</p>}
+            <p className="text-[12px] mt-1" style={{ color: "#5C5C54" }}>Priorité : {detail.priorite}</p>
+
+            <label className="flex items-center gap-2 mt-4">
+              <input type="checkbox" checked={!!detail.fait} onChange={() => basculerFait(detail)} />
+              <span className="text-[13px]" style={{ color: "#24261F", fontWeight: 600 }}>Tâche terminée</span>
+            </label>
+
+            <div className="flex gap-2 mt-4">
+              <button type="button" onClick={() => { const d = detail; setDetail(null); setModif(d); }} className="flex-1 rounded-xl py-2.5"
+                style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+                <span className="text-[13px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>Modifier</span>
+              </button>
+              <button type="button" disabled={supprEnCours} onClick={() => supprimer(detail.id)} className="flex-1 rounded-xl py-2.5"
+                style={{ background: supprEnCours ? "#C9C9BE" : "#C24A3D" }}>
+                <span className="text-[13px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{supprEnCours ? "Suppression..." : "Supprimer"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -3170,5 +3170,205 @@ function App() {
     </LangContext.Provider>
   );
 }
+// ============ BLOC EQUIPE (Phase 1 — persistance Supabase) ============
 
+function EquipeForm({ membre, onSave, onClose }) {
+  const [nom, setNom] = useState(membre?.nom || "");
+  const [role, setRole] = useState(membre?.role || "");
+  const [telephone, setTelephone] = useState(membre?.telephone || "");
+  const [note, setNote] = useState(membre?.note || "");
+  const [enregistre, setEnregistre] = useState(false);
+
+  const valider = async () => {
+    if (enregistre || !nom.trim()) return;
+    setEnregistre(true);
+    try {
+      await onSave({ id: membre?.id, nom: nom.trim(), role: role.trim(), telephone: telephone.trim(), note: note.trim() });
+      onClose();
+    } finally {
+      setEnregistre(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-5" style={{ background: "rgba(36,38,31,0.55)" }} onClick={onClose}>
+      <div className="w-full max-w-md rounded-2xl p-5 overflow-y-auto max-h-[90vh]" style={{ background: "#FAFAF7" }} onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <p className="text-[16px]" style={{ color: "#24261F", fontWeight: 700 }}>
+            {membre?.id ? "Modifier un membre" : "Ajouter un membre"}
+          </p>
+          <button type="button" onClick={onClose}><X size={20} color="#8C8C82" /></button>
+        </div>
+
+        <label className="block text-[12px] mb-1" style={{ color: "#5C5C54" }}>Nom complet</label>
+        <input value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Ex. Mabidi Kricha"
+          className="w-full rounded-xl px-3 py-2.5 mb-3 text-[14px]"
+          style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", color: "#24261F" }} />
+
+        <label className="block text-[12px] mb-1" style={{ color: "#5C5C54" }}>Rôle</label>
+        <input value={role} onChange={(e) => setRole(e.target.value)} placeholder="Ex. Responsable"
+          className="w-full rounded-xl px-3 py-2.5 mb-3 text-[14px]"
+          style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", color: "#24261F" }} />
+
+        <label className="block text-[12px] mb-1" style={{ color: "#5C5C54" }}>Téléphone</label>
+        <input value={telephone} onChange={(e) => setTelephone(e.target.value)} placeholder="Ex. +243 81 ..." inputMode="tel"
+          className="w-full rounded-xl px-3 py-2.5 mb-3 text-[14px]"
+          style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", color: "#24261F" }} />
+
+        <label className="block text-[12px] mb-1" style={{ color: "#5C5C54" }}>Note</label>
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Facultatif"
+          className="w-full rounded-xl px-3 py-2.5 mb-4 text-[14px]"
+          style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", color: "#24261F" }} />
+
+        <button type="button" onClick={valider} disabled={enregistre || !nom.trim()}
+          className="w-full rounded-xl py-3 text-[14px] disabled:opacity-50"
+          style={{ background: "#1F4A3D", color: "#FAFAF7", fontWeight: 600 }}>
+          {enregistre ? "Enregistrement..." : "Enregistrer"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Equipe({ nav }) {
+  const { t } = useLang();
+  const [membres, setMembres] = useState([]);
+  const [chargement, setChargement] = useState(true);
+  const [formOuvert, setFormOuvert] = useState(false);
+  const [membreEdite, setMembreEdite] = useState(null);
+  const [fiche, setFiche] = useState(null);
+  const [confirmSuppr, setConfirmSuppr] = useState(false);
+
+  const charger = async () => {
+    setChargement(true);
+    try {
+      const exploitation = await getExploitationId();
+      const { data, error } = await supabase
+        .from("equipe")
+        .select("*")
+        .eq("exploitation", exploitation)
+        .order("created_at", { ascending: true });
+      if (error) { alert("Erreur Supabase (equipe) : " + error.message); setMembres([]); }
+      else setMembres(data || []);
+    } catch (e) {
+      alert("Erreur Supabase (equipe) : " + (e.message || e));
+    } finally { setChargement(false); }
+  };
+
+  useEffect(() => { charger(); }, []);
+
+  const enregistrer = async (m) => {
+    try {
+      const exploitation = await getExploitationId();
+      if (m.id) {
+        const { error } = await supabase.from("equipe").update({ nom: m.nom, role: m.role, telephone: m.telephone, note: m.note }).eq("id", m.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("equipe").insert({ exploitation, nom: m.nom, role: m.role, telephone: m.telephone, note: m.note });
+        if (error) throw error;
+      }
+      await charger();
+    } catch (e) {
+      alert("Erreur Supabase (equipe) : " + (e.message || JSON.stringify(e)));
+    }
+  };
+
+  const supprimer = async (id) => {
+    try {
+      const { error } = await supabase.from("equipe").delete().eq("id", id);
+      if (error) throw error;
+      setFiche(null); setConfirmSuppr(false);
+      await charger();
+    } catch (e) {
+      alert("Erreur Supabase (equipe) : " + (e.message || JSON.stringify(e)));
+    }
+  };
+
+  const responsables = membres.filter(m => (m.role || "").trim().length > 0).length;
+
+  return (
+    <div className="pb-24">
+      <TopBar title={t("titre_equipe")} onBack={() => nav("dashboard")} />
+      <div className="px-5">
+        <div className="flex gap-3 mb-5">
+          <StatCard label="Membres" value={String(membres.length)} sub="Équipe" />
+          <StatCard label="Responsables" value={String(responsables)} sub="Avec rôle" />
+        </div>
+
+        <button type="button" onClick={() => { setMembreEdite(null); setFormOuvert(true); }}
+          className="w-full rounded-2xl p-4 mb-4 flex items-center justify-center gap-2"
+          style={{ background: "#1F4A3D" }}>
+          <Users size={18} color="#FAFAF7" />
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>Ajouter un membre</span>
+        </button>
+
+        {chargement ? (
+          <p className="text-[13px] text-center py-8" style={{ color: "#8C8C82" }}>Chargement...</p>
+        ) : membres.length === 0 ? (
+          <p className="text-[13px] text-center py-8" style={{ color: "#8C8C82" }}>Aucun membre pour le moment.</p>
+        ) : (
+          <div className="rounded-2xl overflow-hidden" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+            {membres.map((m, i) => (
+              <button type="button" key={m.id} onClick={() => setFiche(m)}
+                className="w-full px-4 py-3.5 flex items-center gap-3 text-left active:bg-black/[0.02]"
+                style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
+                <Users size={18} color="#1F4A3D" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{m.nom}</p>
+                  <p className="text-[12px] mt-0.5 truncate" style={{ color: "#5C5C54" }}>
+                    {[m.role, m.telephone].filter(Boolean).join(" · ") || "—"}
+                  </p>
+                </div>
+                <ChevronRight size={16} color="#8C8C82" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {formOuvert && (
+        <EquipeForm membre={membreEdite} onSave={enregistrer} onClose={() => { setFormOuvert(false); setMembreEdite(null); }} />
+      )}
+
+      {fiche && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-5" style={{ background: "rgba(36,38,31,0.55)" }} onClick={() => { setFiche(null); setConfirmSuppr(false); }}>
+          <div className="w-full max-w-md rounded-2xl p-5" style={{ background: "#FAFAF7" }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-[16px]" style={{ color: "#24261F", fontWeight: 700 }}>{fiche.nom}</p>
+              <button type="button" onClick={() => { setFiche(null); setConfirmSuppr(false); }}><X size={20} color="#8C8C82" /></button>
+            </div>
+            <p className="text-[13px] mb-1" style={{ color: "#5C5C54" }}>Rôle : <span style={{ color: "#24261F", fontWeight: 600 }}>{fiche.role || "—"}</span></p>
+            <p className="text-[13px] mb-1" style={{ color: "#5C5C54" }}>Téléphone : <span style={{ color: "#24261F", fontWeight: 600 }}>{fiche.telephone || "—"}</span></p>
+            <p className="text-[13px] mb-4" style={{ color: "#5C5C54" }}>Note : <span style={{ color: "#24261F" }}>{fiche.note || "—"}</span></p>
+
+            {!confirmSuppr ? (
+              <div className="flex gap-2">
+                <button type="button" onClick={() => { setMembreEdite(fiche); setFiche(null); setFormOuvert(true); }}
+                  className="flex-1 rounded-xl py-2.5 flex items-center justify-center gap-2"
+                  style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+                  <Pencil size={16} color="#1F4A3D" />
+                  <span className="text-[13px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>Modifier</span>
+                </button>
+                <button type="button" onClick={() => setConfirmSuppr(true)}
+                  className="flex-1 rounded-xl py-2.5 flex items-center justify-center gap-2"
+                  style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+                  <X size={16} color="#C0392B" />
+                  <span className="text-[13px]" style={{ color: "#C0392B", fontWeight: 600 }}>Supprimer</span>
+                </button>
+              </div>
+            ) : (
+              <div>
+                <p className="text-[13px] mb-3" style={{ color: "#24261F" }}>Supprimer ce membre ?</p>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => supprimer(fiche.id)} className="flex-1 rounded-xl py-2.5" style={{ background: "#C0392B", color: "#FAFAF7", fontWeight: 600 }}>Oui</button>
+                  <button type="button" onClick={() => setConfirmSuppr(false)} className="flex-1 rounded-xl py-2.5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", color: "#24261F", fontWeight: 600 }}>Non</button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 export default App;

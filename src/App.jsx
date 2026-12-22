@@ -3297,8 +3297,8 @@ function Equipe({ nav }) {
     <div className="pb-24">
       <TopBar title={t("titre_equipe")} onBack={() => nav("dashboard")} />
       <div className="px-5">
-        <div className="flex gap-3 mb-5">
-          <StatCard label="Membres" value={String(membres.length)} sub="Équipe" />
+              <div className="flex gap-3 mb-5">
+          <StatCard label="Présents" value={`${membres.filter(m => m.present).length}/${membres.length}`} sub="Aujourd'hui" />
           <StatCard label="Responsables" value={String(responsables)} sub="Avec rôle" />
         </div>
 

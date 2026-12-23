@@ -3447,10 +3447,11 @@ function UnitePhoto({ unite, onSaved, onClose }) {
       const { error } = await supabase.from("unites")
         .update({ image_url: publicUrl }).eq("id", unite.id);
       if (error) throw error;
-      setUrl(publicUrl);
+          setUrl(publicUrl);
       setFichier(null);
       setApercu("");
       if (onSaved) onSaved(publicUrl);
+      if (onClose) onClose();
     } catch (err) {
       alert("Erreur Supabase (unites_images) : " + (err.message || err));
     } finally { setEnvoi(false); }

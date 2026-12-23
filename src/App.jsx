@@ -3412,4 +3412,53 @@ function Equipe({ nav }) {
     </div>
   );
 }
+// ============ BLOC PHOTO UNITE (Supabase Storage) ============
+
+async function uploadUniteImage(file, uniteId) {
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+  const chemin = `unite_${uniteId}_${Date.now()}.${ext}`;
+  const { error } = await supabase.storage
+    .from("unites_images")
+    .upload(chemin, file, { upsert: true });
+  if (error) throw error;
+  const { data } = supabase.storage.from("unites_images").getPublicUrl(chemin);
+  return data.publicUrl;
+}
+
+function UnitePhoto({ unite, onSaved }) {
+  const [envoi, setEnvoi] = useState(false);
+  const [url, setUrl] = useState(unite?.image_url || "");
+
+  const choisir = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setEnvoi(true);
+    try {
+      const publicUrl = await uploadUniteImage(file, unite.id);
+      const { error } = await supabase.from("unites")
+        .update({ image_url: publicUrl }).eq("id", unite.id);
+      if (error) throw error;
+      setUrl(publicUrl);
+      if (onSaved) onSaved(publicUrl);
+    } catch (err) {
+      alert("Erreur Supabase (unites_images) : " + (err.message || err));
+    } finally { setEnvoi(false); e.target.value = ""; }
+  };
+
+  return (
+    <div className="mt-3">
+      {url ? (
+        <img src={url} alt={unite?.nom || "image"}
+          className="w-full rounded-xl mb-2" style={{ maxHeight: 180, objectFit: "cover" }} />
+      ) : (
+        <p className="text-[12px] mb-2" style={{ color: "#8C8C82" }}>Aucune photo pour le moment.</p>
+      )}
+      <label className="block w-full text-center rounded-xl py-2.5 text-[13px] cursor-pointer"
+        style={{ background: "#1F4A3D", color: "#FAFAF7", fontWeight: 600 }}>
+        {envoi ? "Envoi en cours..." : (url ? "Changer la photo" : "Ajouter une photo")}
+        <input type="file" accept="image/*" onChange={choisir} className="hidden" disabled={envoi} />
+      </label>
+    </div>
+  );
+}
 export default App;

@@ -3489,4 +3489,74 @@ function UnitePhoto({ unite, onSaved, onClose }) {
     </div>
   );
 }
+// ============ BLOC CARTE (galerie de photos) ============
+
+function CarteEcran({ nav }) {
+  const { t } = useLang();
+  const [unites, setUnites] = useState([]);
+  const [chargement, setChargement] = useState(true);
+  const [photo, setPhoto] = useState(null);
+
+  useEffect(() => {
+    (async () => {
+      setChargement(true);
+      try {
+        const exploitation = await getExploitationId();
+        const { data, error } = await supabase
+          .from("unites")
+          .select("id, nom, filiere, type, image_url")
+          .eq("exploitation", exploitation)
+          .not("image_url", "is", null)
+          .order("created_at", { ascending: false });
+        if (error) { alert("Erreur Supabase (unites) : " + error.message); setUnites([]); }
+        else setUnites(data || []);
+      } catch (e) {
+        alert("Erreur Supabase (unites) : " + (e.message || e));
+      } finally { setChargement(false); }
+    })();
+  }, []);
+
+  return (
+    <div className="pb-24">
+      <TopBar title={t("titre_carte")} onBack={() => nav("dashboard")} />
+      <div className="px-5">
+        {chargement ? (
+          <p className="text-[13px] text-center py-8" style={{ color: "#8C8C82" }}>Chargement...</p>
+        ) : unites.length === 0 ? (
+          <p className="text-[13px] text-center py-8" style={{ color: "#8C8C82" }}>
+            Aucune photo pour le moment. Ajoute une photo depuis une parcelle ou un germoir.
+          </p>
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            {unites.map((u) => (
+              <button type="button" key={u.id} onClick={() => setPhoto(u)}
+                className="rounded-2xl overflow-hidden text-left active:scale-[0.98] transition-transform"
+                style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+                <img src={u.image_url} alt={u.nom}
+                  className="w-full" style={{ height: 110, objectFit: "cover" }} />
+                <p className="px-3 py-2 text-[12px] truncate" style={{ color: "#24261F", fontWeight: 600 }}>
+                  {u.nom}
+                </p>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {photo && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-5"
+          style={{ background: "rgba(36,38,31,0.55)" }} onClick={() => setPhoto(null)}>
+          <div className="w-full max-w-md rounded-2xl p-4" style={{ background: "#FAFAF7" }}
+            onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-[15px]" style={{ color: "#24261F", fontWeight: 700 }}>{photo.nom}</p>
+              <button type="button" onClick={() => setPhoto(null)}><X size={20} color="#8C8C82" /></button>
+            </div>
+            <img src={photo.image_url} alt={photo.nom} className="w-full rounded-xl" style={{ maxHeight: "60vh", objectFit: "contain" }} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 export default App;

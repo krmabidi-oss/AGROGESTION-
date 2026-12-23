@@ -3421,7 +3421,7 @@ async function uploadUniteImage(file, uniteId) {
   return data.publicUrl;
 }
 
-function UnitePhoto({ unite, onSaved }) {
+function UnitePhoto({ unite, onSaved, onClose }) {
   const [envoi, setEnvoi] = useState(false);
   const [url, setUrl] = useState(unite?.image_url || "");
   const [fichier, setFichier] = useState(null);

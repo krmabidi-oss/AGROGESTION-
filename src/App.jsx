@@ -1037,12 +1037,7 @@ function DetailUnite({ unite, onTracer, onClose }) {
           </div>
         </div>
 
-        <button onClick={onTracer} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: "#1F4A3D" }}>
-          <Pencil size={16} color="#FAFAF7" />
-          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>
-            {unite.zone ? t("modifier_contour") : t("tracer_contour")}
-          </span>
-        </button>
+   
       </div>
     </div>
   );

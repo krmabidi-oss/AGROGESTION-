@@ -3178,14 +3178,13 @@ function EquipeForm({ membre, onSave, onClose }) {
   const [telephone, setTelephone] = useState(membre?.telephone || "");
   const [note, setNote] = useState(membre?.note || "");
   const [present, setPresent] = useState(membre?.present ?? true);
-
   const [enregistre, setEnregistre] = useState(false);
 
   const valider = async () => {
     if (enregistre || !nom.trim()) return;
     setEnregistre(true);
     try {
-            await onSave({ id: membre?.id, nom: nom.trim(), role: role.trim(), telephone: telephone.trim(), note: note.trim(), present });
+      await onSave({ id: membre?.id, nom: nom.trim(), role: role.trim(), telephone: telephone.trim(), note: note.trim(), present });
       onClose();
     } finally {
       setEnregistre(false);
@@ -3197,32 +3196,6 @@ function EquipeForm({ membre, onSave, onClose }) {
       <div className="w-full max-w-md rounded-2xl p-5 overflow-y-auto max-h-[90vh]" style={{ background: "#FAFAF7" }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <p className="text-[16px]" style={{ color: "#24261F", fontWeight: 700 }}>
-                     <button type="button" onClick={() => nav("taches")}
-          className="w-full rounded-2xl p-4 mb-3 flex items-center justify-between active:scale-[0.99] transition-transform"
-          style={{ background: "#1F4A3D" }}>
-          <div className="flex items-center gap-3">
-            <ClipboardList size={20} color="#FAFAF7" />
-            <div className="text-left">
-              <p className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("taches_travail")}</p>
-              <p className="text-[12px]" style={{ color: "#B9D3C4" }}>{t("creer_assigner")}</p>
-            </div>
-          </div>
-          <ChevronRight size={18} color="#B9D3C4" />
-        </button>
-
-        <button type="button" onClick={() => nav("rapports")}
-          className="w-full rounded-2xl p-4 mb-4 flex items-center justify-between active:scale-[0.99] transition-transform"
-          style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
-          <div className="flex items-center gap-3">
-            <FileText size={20} color="#1F4A3D" />
-            <div className="text-left">
-              <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{t("rapports_mission")}</p>
-              <p className="text-[12px]" style={{ color: "#5C5C54" }}>{t("desc_rapports")}</p>
-            </div>
-          </div>
-          <ChevronRight size={18} color="#8C8C82" />
-        </button>
-
             {membre?.id ? "Modifier un membre" : "Ajouter un membre"}
           </p>
           <button type="button" onClick={onClose}><X size={20} color="#8C8C82" /></button>
@@ -3248,21 +3221,20 @@ function EquipeForm({ membre, onSave, onClose }) {
           className="w-full rounded-xl px-3 py-2.5 mb-4 text-[14px]"
           style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", color: "#24261F" }} />
 
-        <button type="button" onClick={valider} disabled={enregistre || !nom.trim()}
-          className="w-full rounded-xl py-3 text-[14px] disabled:opacity-50"
-          style={{ background: "#1F4A3D", color: "#FAFAF7", fontWeight: 600 }}>
-          {enregistre ? "Enregistrement..." : "Enregistrer"}
-                   <label className="flex items-center gap-2 mb-4 text-[13px]" style={{ color: "#24261F" }}>
+        <label className="flex items-center gap-2 mb-4 text-[13px]" style={{ color: "#24261F" }}>
           <input type="checkbox" checked={present} onChange={(e) => setPresent(e.target.checked)} />
           Présent aujourd'hui
         </label>
 
+        <button type="button" onClick={valider} disabled={enregistre || !nom.trim()}
+          className="w-full rounded-xl py-3 text-[14px] disabled:opacity-50"
+          style={{ background: "#1F4A3D", color: "#FAFAF7", fontWeight: 600 }}>
+          {enregistre ? "Enregistrement..." : "Enregistrer"}
         </button>
       </div>
     </div>
   );
 }
-
 function Equipe({ nav }) {
   const { t } = useLang();
   const [membres, setMembres] = useState([]);

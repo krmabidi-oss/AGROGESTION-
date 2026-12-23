@@ -3362,6 +3362,12 @@ function Equipe({ nav }) {
           <ChevronRight size={18} color="#8C8C82" />
         </button>
 
+        <button type="button" onClick={() => { setMembreEdite(null); setFormOuvert(true); }}
+          className="w-full rounded-2xl p-4 mb-4 flex items-center justify-center gap-2"
+          style={{ background: "#1F4A3D" }}>
+          <Users size={18} color="#FAFAF7" />
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>Ajouter un membre</span>
+        </button>
 
         {chargement ? (
           <p className="text-[13px] text-center py-8" style={{ color: "#8C8C82" }}>Chargement...</p>

@@ -3424,36 +3424,67 @@ async function uploadUniteImage(file, uniteId) {
 function UnitePhoto({ unite, onSaved }) {
   const [envoi, setEnvoi] = useState(false);
   const [url, setUrl] = useState(unite?.image_url || "");
+  const [fichier, setFichier] = useState(null);
+  const [apercu, setApercu] = useState("");
 
-  const choisir = async (e) => {
+  const choisir = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setFichier(file);
+    setApercu(URL.createObjectURL(file));
+  };
+
+  const annuler = () => {
+    setFichier(null);
+    setApercu("");
+  };
+
+  const valider = async () => {
+    if (!fichier || envoi) return;
     setEnvoi(true);
     try {
-      const publicUrl = await uploadUniteImage(file, unite.id);
+      const publicUrl = await uploadUniteImage(fichier, unite.id);
       const { error } = await supabase.from("unites")
         .update({ image_url: publicUrl }).eq("id", unite.id);
       if (error) throw error;
       setUrl(publicUrl);
+      setFichier(null);
+      setApercu("");
       if (onSaved) onSaved(publicUrl);
     } catch (err) {
       alert("Erreur Supabase (unites_images) : " + (err.message || err));
-    } finally { setEnvoi(false); e.target.value = ""; }
+    } finally { setEnvoi(false); }
   };
 
   return (
     <div className="mt-3">
-      {url ? (
-        <img src={url} alt={unite?.nom || "image"}
+      {(apercu || url) ? (
+        <img src={apercu || url} alt={unite?.nom || "image"}
           className="w-full rounded-xl mb-2" style={{ maxHeight: 180, objectFit: "cover" }} />
       ) : (
         <p className="text-[12px] mb-2" style={{ color: "#8C8C82" }}>Aucune photo pour le moment.</p>
       )}
-      <label className="block w-full text-center rounded-xl py-2.5 text-[13px] cursor-pointer"
-        style={{ background: "#1F4A3D", color: "#FAFAF7", fontWeight: 600 }}>
-        {envoi ? "Envoi en cours..." : (url ? "Changer la photo" : "Ajouter une photo")}
-        <input type="file" accept="image/*" onChange={choisir} className="hidden" disabled={envoi} />
-      </label>
+
+      {fichier ? (
+        <div className="flex gap-2">
+          <button type="button" onClick={valider} disabled={envoi}
+            className="flex-1 rounded-xl py-2.5 text-[13px] disabled:opacity-50"
+            style={{ background: "#1F4A3D", color: "#FAFAF7", fontWeight: 600 }}>
+            {envoi ? "Envoi..." : "Valider la photo"}
+          </button>
+          <button type="button" onClick={annuler} disabled={envoi}
+            className="flex-1 rounded-xl py-2.5 text-[13px]"
+            style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", color: "#24261F", fontWeight: 600 }}>
+            Annuler
+          </button>
+        </div>
+      ) : (
+        <label className="block w-full text-center rounded-xl py-2.5 text-[13px] cursor-pointer"
+          style={{ background: "#1F4A3D", color: "#FAFAF7", fontWeight: 600 }}>
+          {url ? "Changer la photo" : "Ajouter une photo"}
+          <input type="file" accept="image/*" onChange={choisir} className="hidden" />
+        </label>
+      )}
     </div>
   );
 }

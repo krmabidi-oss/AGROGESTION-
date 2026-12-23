@@ -1012,6 +1012,7 @@ function DetailUnite({ unite, onTracer, onClose }) {
             <p className="text-[12px] mt-0.5" style={{ color: "#1F4A3D" }}>{unite.variete}</p>
           </div>
           <button onClick={onClose} className="p-1 rounded-full active:bg-black/5"><X size={20} color="#5C5C54" /></button>
+                   <UnitePhoto unite={unite} />
         </div>
 
         {unite.zone && unite.zone.length >= 3 && (

@@ -992,7 +992,22 @@ function ZoneDrawer({ parcelle, onClose, onSave }) {
 
 function DetailUnite({ unite, onTracer, onClose, onDeleted }) {
   const { t } = useLang();
+  const [confirmSuppr, setConfirmSuppr] = useState(false);
+  const [suppression, setSuppression] = useState(false);
+  const [image, setImage] = useState(unite.image_url || "");
 
+  const supprimer = async () => {
+    if (suppression) return;
+    setSuppression(true);
+    try {
+      const { error } = await supabase.from("unites").delete().eq("id", unite.id);
+      if (error) throw error;
+      if (onDeleted) onDeleted(unite.id);
+      onClose();
+    } catch (e) {
+      alert("Erreur Supabase (supprimer unite) : " + (e.message || JSON.stringify(e)));
+    } finally { setSuppression(false); }
+  };
   useEffect(() => {
     window.scrollTo(0, 0);
     document.documentElement.scrollTop = 0;

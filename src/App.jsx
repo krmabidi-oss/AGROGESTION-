@@ -990,7 +990,7 @@ function ZoneDrawer({ parcelle, onClose, onSave }) {
   );
 }
 
-function DetailUnite({ unite, onTracer, onClose }) {
+function DetailUnite({ unite, onTracer, onClose, onDeleted }) {
   const { t } = useLang();
 
   useEffect(() => {

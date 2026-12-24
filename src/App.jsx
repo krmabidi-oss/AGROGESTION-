@@ -74,6 +74,12 @@ const T = {
   tracer_contour: { fr: "Tracer le contour", en: "Draw boundary", ln: "Koma mondelo", sw: "Chora mpaka", kg: "Sonika lupangu", lu: "Fungula mukalu" },
   modifier_contour: { fr: "Modifier le contour", en: "Edit boundary", ln: "Bongisa mondelo", sw: "Hariri mpaka", kg: "Sobisa lupangu", lu: "Alula mukalu" },
   ajouter_parcelle: { fr: "Ajouter une parcelle", en: "Add a field", ln: "Bakisa elanga", sw: "Ongeza shamba", kg: "Yika lubansa", lu: "Longeza dibala" },
+     modifier: { fr: "Modifier", en: "Edit", ln: "Bongisa", sw: "Hariri", kg: "Sobisa", lu: "Alula" },
+  enregistrer: { fr: "Enregistrer", en: "Save", ln: "Bomba", sw: "Hifadhi", kg: "Bomba", lu: "Landa" },
+  surface: { fr: "Surface", en: "Area", ln: "Bonene", sw: "Eneo", kg: "Nsobolo", lu: "Buloba" },
+  date: { fr: "Date", en: "Date", ln: "Mokolo", sw: "Tarehe", kg: "Lumbu", lu: "Dituku" },
+  ajouter_lot_semis: { fr: "Ajouter un lot de semis", en: "Add a seedling lot", ln: "Bakisa lot ya mbuma", sw: "Ongeza kundi la miche", kg: "Yika kundi ya mbuma", lu: "Longeza kundi dia mbuma" },
+  aucun_lot: { fr: "Aucun lot enregistré", en: "No lot recorded", ln: "Lot ezali te", sw: "Hakuna kundi", kg: "Kundi ve", lu: "Kakuena kundi" },
   erreur_supabase: { fr: "Erreur base de données", en: "Database error", ln: "Mpaku ya banki ya banso", sw: "Kosa la hifadhidata", kg: "Kisosa kia banki", lu: "Dibeji dia bakala" },
   chargement: { fr: "Chargement...", en: "Loading...", ln: "Ezali kofungwama...", sw: "Inapakia...", kg: "Ke funfungwana...", lu: "Didi difungwuna..." },
 

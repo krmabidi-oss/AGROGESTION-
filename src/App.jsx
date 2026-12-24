@@ -1087,12 +1087,16 @@ function ZoneDrawer({ parcelle, onClose, onSave }) {
     </div>
   );
 }
-
-function DetailUnite({ unite, onTracer, onClose, onDeleted }) {
+function DetailUnite({ unite, onTracer, onEdit, onClose, onDeleted }) {
   const { t } = useLang();
   const [confirmSuppr, setConfirmSuppr] = useState(false);
   const [suppression, setSuppression] = useState(false);
-  const [image, setImage] = useState(unite.image_url || "");
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, []);
 
   const supprimer = async () => {
     if (suppression) return;
@@ -1106,11 +1110,6 @@ function DetailUnite({ unite, onTracer, onClose, onDeleted }) {
       alert("Erreur Supabase (supprimer unite) : " + (e.message || JSON.stringify(e)));
     } finally { setSuppression(false); }
   };
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
-  }, []);
 
   const ligne = (label, valeur) => (
     <div className="flex items-center justify-between py-2.5" style={{ borderTop: "1px solid #EFEEE8" }}>
@@ -1124,17 +1123,19 @@ function DetailUnite({ unite, onTracer, onClose, onDeleted }) {
       style={{ background: "rgba(36,38,31,0.45)" }} onClick={onClose}>
       <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto", maxWidth: 360 }}
         onClick={(e) => e.stopPropagation()}>
+
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 21, fontWeight: 600, color: "#24261F" }}>{unite.nom}</h2>
             <p className="text-[12px] mt-0.5" style={{ color: "#1F4A3D" }}>{unite.variete}</p>
           </div>
           <button onClick={onClose} className="p-1 rounded-full active:bg-black/5"><X size={20} color="#5C5C54" /></button>
-                                   <UnitePhoto unite={unite} onClose={onClose} />
         </div>
 
+        <UnitePhoto unite={unite} onClose={onClose} />
+
         {unite.zone && unite.zone.length >= 3 && (
-          <div className="mb-4">
+          <div className="mt-4">
             <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} width="100%" height={160} className="rounded-2xl" style={{ display: "block", border: "1px solid #E7E5DD" }}>
               <TerrainBg />
               <polygon points={polyToPoints(unite.zone)} fill="#1F4A3D" fillOpacity="0.35" stroke="#1F4A3D" strokeWidth="2" />
@@ -1142,16 +1143,41 @@ function DetailUnite({ unite, onTracer, onClose, onDeleted }) {
           </div>
         )}
 
-        <div className="rounded-2xl p-4 mb-4" style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}>
+        <div className="rounded-2xl p-4 mt-4" style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}>
           {ligne(t("vigueur_lot"), unite.stade)}
-          {ligne(t("stat_surface"), unite.surface)}
+          {ligne(t("surface"), unite.surface)}
           {ligne(t("dernier_traitement"), unite.traitement)}
+          {ligne(t("date"), unite.date || "—")}
           <div className="pt-3" style={{ borderTop: "1px solid #EFEEE8" }}>
             <div className="flex items-center justify-between mb-1">
               <p className="text-[11px]" style={{ color: "#1F4A3D" }}>{t("vigueur_lot")}</p>
               <p className="text-[12px] font-semibold" style={{ color: "#24261F" }}>{unite.sante}%</p>
             </div>
-                     <div className="mt-3">
+            <SanteBar value={unite.sante} />
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-col gap-2">
+          {onEdit && (
+            <button type="button" onClick={onEdit}
+              className="w-full rounded-xl py-3 flex items-center justify-center gap-2"
+              style={{ background: "#1F4A3D" }}>
+              <Pencil size={15} color="#FAFAF7" />
+              <span className="text-[13px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("modifier")}</span>
+            </button>
+          )}
+
+          {onTracer && (
+            <button type="button" onClick={onTracer}
+              className="w-full rounded-xl py-3 flex items-center justify-center gap-2"
+              style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+              <MapIcon size={15} color="#1F4A3D" />
+              <span className="text-[13px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>
+                {unite.zone && unite.zone.length >= 3 ? t("modifier_contour") : t("tracer_contour")}
+              </span>
+            </button>
+          )}
+
           {!confirmSuppr ? (
             <button type="button" onClick={() => setConfirmSuppr(true)} disabled={suppression}
               className="w-full rounded-xl py-3 flex items-center justify-center gap-2"
@@ -1181,16 +1207,10 @@ function DetailUnite({ unite, onTracer, onClose, onDeleted }) {
             </div>
           )}
         </div>
-            <SanteBar value={unite.sante} />
-          </div>
-        </div>
-
-   
       </div>
     </div>
   );
 }
-
 function polyToPoints(zone) {
   return zone.map(([x, y]) => `${x},${y}`).join(" ");
 }

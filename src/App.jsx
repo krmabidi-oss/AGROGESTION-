@@ -845,11 +845,16 @@ function Parcelles({ nav }) {
           >
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}>
-                  <span style={{ fontFamily: "'Fraunces', serif", color: "#1F4A3D", fontWeight: 700, fontSize: 14 }}>
-                    {(typeof pc.id === "string" ? pc.id.slice(-2) : "").toUpperCase()}
-                  </span>
-                </div>
+                              {pc.image_url ? (
+                  <img src={pc.image_url} alt={pc.nom}
+                    style={{ width: 44, height: 44, borderRadius: 12, objectFit: "cover", flexShrink: 0 }} />
+                ) : (
+                  <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}>
+                    <span style={{ fontFamily: "'Fraunces', serif", color: "#1F4A3D", fontWeight: 700, fontSize: 14 }}>
+                      {(typeof pc.id === "string" ? pc.id.slice(-2) : "").toUpperCase()}
+                    </span>
+                  </div>
+                )}
                 <div>
                   <p style={{ fontFamily: "'Fraunces', serif", color: "#24261F", fontWeight: 600, fontSize: 16 }}>{pc.nom}</p>
                   <p className="text-[12px]" style={{ color: "#1F4A3D" }}>{pc.variete}</p>

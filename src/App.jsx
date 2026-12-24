@@ -985,7 +985,6 @@ function Parcelles({ nav }) {
     </div>
   );
 }
-
 const MAP_W = 260, MAP_H = 260;
 
 

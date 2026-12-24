@@ -736,8 +736,8 @@ async function getExploitationId() {
     data = ins.data;
   }
   return data[0].id;
-
-function LotForm({ initial, onClose, onSave, isPepiniere }) {
+}
+  function LotForm({ initial, onClose, onSave, isPepiniere }) {
   const { t } = useLang();
   const [stade, setStade]       = useState(initial?.stade || "");
   const [surface, setSurface]   = useState(initial?.surface || "");
@@ -749,7 +749,7 @@ function LotForm({ initial, onClose, onSave, isPepiniere }) {
   const submit = () => {
     if (!valide) return;
     onSave({
-      // si modification : on garde id, nom, variete, zone, sante, photo
+      // si modification : on garde id, nom, variete, zone, photo
       ...(initial || {}),
       stade: stade.trim(),
       surface: surface.trim(),
@@ -765,10 +765,10 @@ function LotForm({ initial, onClose, onSave, isPepiniere }) {
     fontSize: 14, color: "#24261F" };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-5"
-         style={{ background: "rgba(36,38,31,0.45)" }} onClick={onClose}>
-      <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto", maxWidth: 360 }}
-           onClick={(e) => e.stopPropagation()}>
+    <div className="absolute inset-0 z-20 flex flex-col justify-end"
+         style={{ background: "rgba(36,38,31,0.4)" }}>
+      <div className="rounded-t-3xl p-5 pb-8"
+           style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto" }}>
         <div className="flex items-center justify-between mb-5">
           <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>
             {initial ? t("modifier") : (isPepiniere ? t("ajouter_lot_semis") : t("ajouter_parcelle"))}
@@ -804,7 +804,6 @@ function LotForm({ initial, onClose, onSave, isPepiniere }) {
     </div>
   );
 }
-
 function Parcelles({ nav }) {
   const { t } = useLang();
   const { filiere, config } = useFiliere();
@@ -985,6 +984,7 @@ function Parcelles({ nav }) {
     </div>
   );
 }
+
 const MAP_W = 260, MAP_H = 260;
 
 

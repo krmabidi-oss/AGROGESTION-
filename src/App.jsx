@@ -809,19 +809,8 @@ function Parcelles({ nav }) {
   const [unites, setUnites] = useState([]);
   const [chargement, setChargement] = useState(true);
   const [drawingFor, setDrawingFor] = useState(null);
-      const [formFor, setFormFor] = useState(null);
-
-   const ajouter = (data) => {
-     const id = String(Date.now());
-     setParcelles([{ id, zone: null, ...data }, ...parcelles]);
-     setFormFor(null);
-   };
-
-   const modifier = (id, data) => {
-     setParcelles(parcelles.map((p) => (p.id === id ? { ...p, ...data } : p)));
-     setFormFor(null);
-   };
   const [detailsFor, setDetailsFor] = useState(null);
+  const [formFor, setFormFor] = useState(null);
 
   const verger = {
     agriculture: PARCELLES,
@@ -839,27 +828,25 @@ function Parcelles({ nav }) {
     (async () => {
       const explId = await getExploitationId();
       if (!explId || annule) return;
-               let { data, error } = await supabase
+      let { data, error } = await supabase
         .from("unites")
-             .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type, image_url")
+        .select("id, nom, variete, surface, stade, sante, traitement, date, zone, filiere, exploitation, type, image_url")
         .eq("filiere", filiere)
         .eq("type", "production");
-      
       if (error) { setChargement(false); alert("Erreur Supabase (lecture unites) : " + error.message); return; }
 
       if (!data || data.length === 0) {
-                const aSemer = verger[filiere].map((u) => ({
+        const aSemer = verger[filiere].map((u) => ({
           filiere, exploitation: explId, type: "production", nom: u.nom, variete: u.variete, surface: u.surface,
           stade: u.stade, sante: u.sante, traitement: u.traitement, zone: u.zone,
         }));
         const ins = await supabase.from("unites").insert(aSemer);
         if (ins.error) { setChargement(false); alert("Erreur Supabase (semis démo) : " + ins.error.message); return; }
-                    ({ data, error } = await supabase
+        ({ data, error } = await supabase
           .from("unites")
-                  .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type, image_url")
+          .select("id, nom, variete, surface, stade, sante, traitement, date, zone, filiere, exploitation, type, image_url")
           .eq("filiere", filiere)
           .eq("type", "production"));
-         
         if (error) { setChargement(false); alert("Erreur Supabase (relecture) : " + error.message); return; }
       }
 
@@ -883,21 +870,42 @@ function Parcelles({ nav }) {
     if (detailsFor === id) setDetailsFor(id);
   };
 
-  const ajouterUnite = async () => {
+  const ouvrirAjout = () => setFormFor("new");
+  const ouvrirModif = (unite) => { setDetailsFor(null); setFormFor(unite); };
+
+  const enregistrerForm = async (data) => {
     const explId = await getExploitationId();
     if (!explId) return;
-    const numero = unites.length + 1;
-    const nom = `${suffixeNouveau[filiere]} ${numero}`;
-    const { data, error } = await supabase
-      .from("unites")
-         .insert({ filiere, exploitation: explId, type: "production", nom, variete: "—", surface: "—", stade: "—", sante: 80, traitement: "—" })
-      .select();
-    if (error) { alert("Erreur Supabase (ajouter unite) : " + error.message); return; }
-    if (data && data[0]) setUnites([...unites, data[0]]);
+    if (formFor === "new") {
+      const numero = unites.length + 1;
+      const nom = `${suffixeNouveau[filiere]} ${numero}`;
+      const { data: ins, error } = await supabase
+        .from("unites")
+        .insert({
+          filiere, exploitation: explId, type: "production",
+          nom, variete: "—",
+          surface: data.surface, stade: data.stade,
+          traitement: data.traitement, date: data.date,
+          sante: 80,
+        })
+        .select();
+      if (error) { alert("Erreur Supabase (ajout) : " + error.message); return; }
+      if (ins && ins[0]) setUnites([...unites, ins[0]]);
+    } else {
+      const id = formFor.id;
+      const { error } = await supabase.from("unites").update({
+        stade: data.stade, surface: data.surface,
+        traitement: data.traitement, date: data.date,
+      }).eq("id", id);
+      if (error) { alert("Erreur Supabase (modif) : " + error.message); return; }
+      setUnites(unites.map((u) => u.id === id ? { ...u, ...data } : u));
+    }
+    setFormFor(null);
   };
 
   const p = unites.find((x) => x.id === drawingFor);
   const d = unites.find((x) => x.id === detailsFor);
+  const uniteEnEdition = formFor === "new" ? null : (unites.find((x) => x.id === formFor?.id) || formFor);
 
   return (
     <div className="pb-24 relative min-h-full">
@@ -906,8 +914,7 @@ function Parcelles({ nav }) {
         <button
           onClick={() => nav("carte")}
           className="w-full rounded-2xl p-3.5 mb-4 flex items-center justify-between"
-          style={{ background: "#1F4A3D" }}
-        >
+          style={{ background: "#1F4A3D" }}>
           <div className="flex items-center gap-2.5">
             <MapIcon size={18} color="#FAFAF7" />
             <span className="text-[13px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("voir_carte")}</span>
@@ -924,11 +931,10 @@ function Parcelles({ nav }) {
             key={pc.id}
             onClick={() => setDetailsFor(pc.id)}
             className="w-full text-left rounded-2xl p-4 mb-3 active:scale-[0.99] transition-transform block"
-            style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}
-          >
+            style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                              {pc.image_url ? (
+                {pc.image_url ? (
                   <img src={pc.image_url} alt={pc.nom}
                     style={{ width: 44, height: 44, borderRadius: 12, objectFit: "cover", flexShrink: 0 }} />
                 ) : (
@@ -962,10 +968,9 @@ function Parcelles({ nav }) {
         ))}
 
         <button
-          onClick={ajouterUnite}
+          onClick={ouvrirAjout}
           className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2 mt-1"
-          style={{ background: "#24261F" }}
-        >
+          style={{ background: "#24261F" }}>
           <Plus size={16} color="#FAFAF7" />
           <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>
             {t("ajouter_parcelle")}
@@ -973,17 +978,27 @@ function Parcelles({ nav }) {
         </button>
       </div>
 
-            {d && !p && (
-        <DetailUnite unite={d} onTracer={() => setDrawingFor(d.id)} onClose={() => setDetailsFor(null)}
+      {d && !p && !formFor && (
+        <DetailUnite unite={d}
+          onTracer={() => setDrawingFor(d.id)}
+          onEdit={() => ouvrirModif(d)}
+          onClose={() => setDetailsFor(null)}
           onDeleted={(id) => setUnites((prev) => prev.filter((x) => x.id !== id))} />
       )}
       {p && (
         <ZoneDrawer parcelle={p} onClose={() => setDrawingFor(null)} onSave={(points) => saveZone(p.id, points)} />
       )}
+      {formFor && (
+        <LotForm
+          initial={formFor === "new" ? null : uniteEnEdition}
+          onClose={() => setFormFor(null)}
+          onSave={enregistrerForm}
+          isPepiniere={false}
+        />
+      )}
     </div>
   );
 }
-
 const MAP_W = 260, MAP_H = 260;
 
 

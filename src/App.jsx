@@ -890,10 +890,10 @@ function Parcelles({ nav }) {
         </button>
       </div>
 
-      {d && !p && (
-        <DetailUnite unite={d} onTracer={() => setDrawingFor(d.id)} onClose={() => setDetailsFor(null)} />
+            {d && !p && (
+        <DetailUnite unite={d} onTracer={() => setDrawingFor(d.id)} onClose={() => setDetailsFor(null)}
+          onDeleted={(id) => setUnites((prev) => prev.filter((x) => x.id !== id))} />
       )}
-
       {p && (
         <ZoneDrawer parcelle={p} onClose={() => setDrawingFor(null)} onSave={(points) => saveZone(p.id, points)} />
       )}

@@ -1038,6 +1038,36 @@ function DetailUnite({ unite, onTracer, onClose, onDeleted }) {
               <p className="text-[11px]" style={{ color: "#1F4A3D" }}>{t("vigueur_lot")}</p>
               <p className="text-[12px] font-semibold" style={{ color: "#24261F" }}>{unite.sante}%</p>
             </div>
+                     <div className="mt-3">
+          {!confirmSuppr ? (
+            <button type="button" onClick={() => setConfirmSuppr(true)} disabled={suppression}
+              className="w-full rounded-xl py-3 flex items-center justify-center gap-2"
+              style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+              <X size={16} color="#C0392B" />
+              <span className="text-[13px]" style={{ color: "#C0392B", fontWeight: 600 }}>
+                {suppression ? "Suppression..." : "Supprimer cette unité"}
+              </span>
+            </button>
+          ) : (
+            <div>
+              <p className="text-[13px] mb-3 text-center" style={{ color: "#24261F" }}>
+                Supprimer définitivement « {unite.nom} » ?
+              </p>
+              <div className="flex gap-2">
+                <button type="button" onClick={supprimer} disabled={suppression}
+                  className="flex-1 rounded-xl py-2.5 text-[13px]"
+                  style={{ background: "#C0392B", color: "#FAFAF7", fontWeight: 600 }}>
+                  {suppression ? "..." : "Oui, supprimer"}
+                </button>
+                <button type="button" onClick={() => setConfirmSuppr(false)} disabled={suppression}
+                  className="flex-1 rounded-xl py-2.5 text-[13px]"
+                  style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", color: "#24261F", fontWeight: 600 }}>
+                  Non
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
             <SanteBar value={unite.sante} />
           </div>
         </div>

@@ -1144,13 +1144,13 @@ function Pepiniere({ nav }) {
         {chargement && (
           <p className="text-[13px] text-center py-6" style={{ color: "#8C8C82" }}>{t("chargement")}</p>
         )}
-        {lots.map((pc) => (
+              {lots.map((pc) => (
           <button key={pc.id} onClick={() => setDetailsFor(pc.id)}
             className="w-full text-left rounded-2xl p-4 mb-3 active:scale-[0.99] transition-transform block"
             style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                                                              {pc.image_url ? (
+                {pc.image_url ? (
                   <img src={pc.image_url} alt={pc.nom}
                     style={{ width: 44, height: 44, borderRadius: 12, objectFit: "cover", flexShrink: 0 }} />
                 ) : (
@@ -1163,36 +1163,22 @@ function Pepiniere({ nav }) {
                   <p className="text-[12px]" style={{ color: "#1F4A3D" }}>{pc.variete}</p>
                 </div>
               </div>
-                  </div>
-                )}
-                  <p style={{ fontFamily: "'Fraunces', serif", color: "#24261F", fontWeight: 600, fontSize: 16 }}>{pc.nom}</p>
-                  <p className="text-[12px]" style={{ color: "#1F4A3D" }}>{pc.variete}</p>
-                </div>
-              </div>
               <span className="text-[11px] px-2.5 py-1 rounded-full shrink-0" style={{ background: "#EAF2EA", color: "#1F4A3D", fontWeight: 600 }}>
                 {pc.stade}
               </span>
             </div>
+
             <div className="flex items-center justify-between mt-3 text-[12px]" style={{ color: "#5C5C54" }}>
-              <span className="flex items-center gap-1"><Sprout size={12} /> {pc.surface}</span>
+              <span className="flex items-center gap-1"><MapPin size={12} /> {pc.surface}</span>
               <span>{t("dernier_traitement")} : {pc.traitement}</span>
             </div>
+
             <div className="flex items-center justify-between mt-2">
               <p className="text-[11px]" style={{ color: "#1F4A3D" }}>{t("vigueur_lot")}</p>
               <p className="text-[11px] font-semibold" style={{ color: "#24261F" }}>{pc.sante}%</p>
             </div>
             <SanteBar value={pc.sante} />
-                     <div
-              onClick={(e) => { e.stopPropagation(); setDrawingFor(pc.id); }}
-              className="w-full rounded-xl py-2.5 mt-3 flex items-center justify-center gap-1.5"
-              style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}
-            >
-              <Pencil size={13} color="#1F4A3D" />
-              <span className="text-[12px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>
-                {pc.zone ? t("modifier_contour") : t("tracer_contour")}
-              </span>
-            </div>
-        </button>
+          </button>
         ))}
         <button
           onClick={ajouterLot}

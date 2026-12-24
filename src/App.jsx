@@ -737,6 +737,74 @@ async function getExploitationId() {
   }
   return data[0].id;
 
+function LotForm({ initial, onClose, onSave, isPepiniere }) {
+  const { t } = useLang();
+  const [stade, setStade]       = useState(initial?.stade || "");
+  const [surface, setSurface]   = useState(initial?.surface || "");
+  const [traitement, setTraitement] = useState(initial?.traitement || "");
+  const [date, setDate]         = useState(initial?.date || "");
+
+  const valide = stade.trim() && surface.trim();
+
+  const submit = () => {
+    if (!valide) return;
+    onSave({
+      // si modification : on garde id, nom, variete, zone, sante, photo
+      ...(initial || {}),
+      stade: stade.trim(),
+      surface: surface.trim(),
+      traitement: traitement.trim(),
+      date: date.trim(),
+    });
+  };
+
+  const fieldLabel = { fontSize: 11, fontWeight: 600, color: "#5C5C54",
+    letterSpacing: "0.04em", textTransform: "uppercase" };
+  const inputStyle = { width: "100%", marginTop: 6, padding: "11px 12px",
+    borderRadius: 12, border: "1px solid #E7E5DD", background: "#FAFAF7",
+    fontSize: 14, color: "#24261F" };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-5"
+         style={{ background: "rgba(36,38,31,0.45)" }} onClick={onClose}>
+      <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto", maxWidth: 360 }}
+           onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-5">
+          <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>
+            {initial ? t("modifier") : (isPepiniere ? t("ajouter_lot_semis") : t("ajouter_parcelle"))}
+          </h2>
+          <button onClick={onClose} className="p-1 rounded-full active:bg-black/5">
+            <X size={20} color="#5C5C54" />
+          </button>
+        </div>
+
+        <label style={fieldLabel}>{t("vigueur_lot")}</label>
+        <input value={stade} onChange={(e) => setStade(e.target.value)}
+               placeholder="ex. Maturation" style={inputStyle} autoFocus />
+
+        <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>{t("surface")}</label>
+        <input value={surface} onChange={(e) => setSurface(e.target.value)}
+               placeholder={isPepiniere ? "ex. 800 plants" : "ex. 1.8 ha"} style={inputStyle} />
+
+        <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>{t("dernier_traitement")}</label>
+        <input value={traitement} onChange={(e) => setTraitement(e.target.value)}
+               placeholder="ex. Il y a 2 jours" style={inputStyle} />
+
+        <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>{t("date")}</label>
+        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={inputStyle} />
+
+        <button onClick={submit} disabled={!valide}
+          className="w-full rounded-2xl py-3.5 mt-5"
+          style={{ background: valide ? "#1F4A3D" : "#C9C9BE" }}>
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>
+            {initial ? t("enregistrer") : (isPepiniere ? t("ajouter_lot_semis") : t("ajouter_parcelle"))}
+          </span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Parcelles({ nav }) {
   const { t } = useLang();
   const { filiere, config } = useFiliere();

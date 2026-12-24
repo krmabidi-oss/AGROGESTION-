@@ -737,12 +737,7 @@ async function getExploitationId() {
   }
   return data[0].id;
 }
-  modifier: { fr: "Modifier", en: "Edit", ln: "Bongisa", sw: "Hariri", kg: "Sobisa", lu: "Alula" },
-  enregistrer: { fr: "Enregistrer", en: "Save", ln: "Bomba", sw: "Hifadhi", kg: "Bomba", lu: "Landa" },
-  surface: { fr: "Surface", en: "Area", ln: "Bonene", sw: "Eneo", kg: "Nsobolo", lu: "Buloba" },
-  date: { fr: "Date", en: "Date", ln: "Mokolo", sw: "Tarehe", kg: "Lumbu", lu: "Dituku" },
-  ajouter_lot_semis: { fr: "Ajouter un lot de semis", en: "Add a seedling lot", ln: "Bakisa lot ya mbuma", sw: "Ongeza kundi la miche", kg: "Yika kundi ya mbuma", lu: "Longeza kundi dia mbuma" },
-  aucun_lot: { fr: "Aucun lot enregistré", en: "No lot recorded", ln: "Lot ezali te", sw: "Hakuna kundi", kg: "Kundi ve", lu: "Kakuena kundi" },
+  
 function Parcelles({ nav }) {
   const { t } = useLang();
   const { filiere, config } = useFiliere();

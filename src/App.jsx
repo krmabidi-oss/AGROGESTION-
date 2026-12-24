@@ -810,6 +810,18 @@ function Parcelles({ nav }) {
   const [unites, setUnites] = useState([]);
   const [chargement, setChargement] = useState(true);
   const [drawingFor, setDrawingFor] = useState(null);
+      const [formFor, setFormFor] = useState(null);
+
+   const ajouter = (data) => {
+     const id = String(Date.now());
+     setParcelles([{ id, zone: null, ...data }, ...parcelles]);
+     setFormFor(null);
+   };
+
+   const modifier = (id, data) => {
+     setParcelles(parcelles.map((p) => (p.id === id ? { ...p, ...data } : p)));
+     setFormFor(null);
+   };
   const [detailsFor, setDetailsFor] = useState(null);
 
   const verger = {

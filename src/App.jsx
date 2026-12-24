@@ -758,7 +758,7 @@ function Parcelles({ nav }) {
       if (!explId || annule) return;
                let { data, error } = await supabase
         .from("unites")
-        .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type")
+             .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type, image_url")
         .eq("filiere", filiere)
         .eq("type", "production");
       
@@ -773,7 +773,7 @@ function Parcelles({ nav }) {
         if (ins.error) { setChargement(false); alert("Erreur Supabase (semis démo) : " + ins.error.message); return; }
                     ({ data, error } = await supabase
           .from("unites")
-          .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type")
+                  .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type, image_url")
           .eq("filiere", filiere)
           .eq("type", "production"));
          
@@ -1077,7 +1077,7 @@ function Pepiniere({ nav }) {
       if (!explId || annule) return;
       let { data, error } = await supabase
         .from("unites")
-        .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type")
+              .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type, image_url")
         .eq("filiere", "agriculture")
         .eq("type", "pepiniere");
       if (error) { setChargement(false); alert("Erreur Supabase (lecture pepiniere) : " + error.message); return; }
@@ -1093,7 +1093,7 @@ function Pepiniere({ nav }) {
         if (ins.error) { setChargement(false); alert("Erreur Supabase (semis pepiniere) : " + ins.error.message); return; }
         ({ data, error } = await supabase
           .from("unites")
-          .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type")
+                  .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type, image_url")
           .eq("filiere", "agriculture")
           .eq("type", "pepiniere"));
         if (error) { setChargement(false); alert("Erreur Supabase (relecture pepiniere) : " + error.message); return; }

@@ -1201,6 +1201,21 @@ function Pepiniere({ nav }) {
 /* ---------------- PHYTOSANITAIRE ---------------- */
 function UtilisationForm({ produits, onClose, onSave }) {
   const { t } = useLang();
+     const [confirmSuppr, setConfirmSuppr] = useState(false);
+  const [suppression, setSuppression] = useState(false);
+
+  const supprimer = async () => {
+    if (suppression) return;
+    setSuppression(true);
+    try {
+      const { error } = await supabase.from("unites").delete().eq("id", unite.id);
+      if (error) throw error;
+      if (onDeleted) onDeleted(unite.id);
+      onClose();
+    } catch (e) {
+      alert("Erreur Supabase (supprimer unite) : " + (e.message || JSON.stringify(e)));
+    } finally { setSuppression(false); }
+  };
   const { config } = useFiliere();
   const [produit, setProduit] = useState(produits[0]?.nom || "");
   const [qte, setQte] = useState("");

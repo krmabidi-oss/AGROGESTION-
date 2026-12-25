@@ -3938,6 +3938,7 @@ function App() {
     phyto: () => <Phytosanitaire nav={setScreen} />,
     inventaire: () => <Inventaire nav={setScreen} />,
     boutique: () => <Boutique nav={setScreen} />,
+         messagerie: () => <Messagerie nav={setScreen} />,
   };
 
   const Screen = screens[screen] || screens.dashboard;

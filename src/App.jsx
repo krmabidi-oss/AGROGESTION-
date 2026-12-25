@@ -808,7 +808,6 @@ function Parcelles({ nav }) {
   const { filiere, config } = useFiliere();
   const [unites, setUnites] = useState([]);
   const [chargement, setChargement] = useState(true);
-  const [drawingFor, setDrawingFor] = useState(null);
   const [detailsFor, setDetailsFor] = useState(null);
   const [formFor, setFormFor] = useState(null);
 
@@ -838,7 +837,7 @@ function Parcelles({ nav }) {
       if (!data || data.length === 0) {
         const aSemer = verger[filiere].map((u) => ({
           filiere, exploitation: explId, type: "production", nom: u.nom, variete: u.variete, surface: u.surface,
-          stade: u.stade, sante: u.sante, traitement: u.traitement, zone: u.zone,
+          stade: u.stade, sante: u.sante, traitement: u.traitement,
         }));
         const ins = await supabase.from("unites").insert(aSemer);
         if (ins.error) { setChargement(false); alert("Erreur Supabase (semis démo) : " + ins.error.message); return; }
@@ -861,14 +860,6 @@ function Parcelles({ nav }) {
     return () => { annule = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filiere]);
-
-  const saveZone = async (id, points) => {
-    setDrawingFor(null);
-    const { error } = await supabase.from("unites").update({ zone: points }).eq("id", id);
-    if (error) { alert("Erreur Supabase (contour) : " + error.message); return; }
-    setUnites(unites.map((p) => p.id === id ? { ...p, zone: points } : p));
-    if (detailsFor === id) setDetailsFor(id);
-  };
 
   const ouvrirAjout = () => setFormFor("new");
   const ouvrirModif = (unite) => { setDetailsFor(null); setFormFor(unite); };
@@ -903,7 +894,6 @@ function Parcelles({ nav }) {
     setFormFor(null);
   };
 
-  const p = unites.find((x) => x.id === drawingFor);
   const d = unites.find((x) => x.id === detailsFor);
   const uniteEnEdition = formFor === "new" ? null : (unites.find((x) => x.id === formFor?.id) || formFor);
 
@@ -978,15 +968,12 @@ function Parcelles({ nav }) {
         </button>
       </div>
 
-      {d && !p && !formFor && (
+      {d && !formFor && (
         <DetailUnite unite={d}
-          onTracer={() => setDrawingFor(d.id)}
           onEdit={() => ouvrirModif(d)}
           onClose={() => setDetailsFor(null)}
-          onDeleted={(id) => setUnites((prev) => prev.filter((x) => x.id !== id))} />
-      )}
-      {p && (
-        <ZoneDrawer parcelle={p} onClose={() => setDrawingFor(null)} onSave={(points) => saveZone(p.id, points)} />
+          onDeleted={(id) => setUnites((prev) => prev.filter((x) => x.id !== id))}
+          hideZone={true} />
       )}
       {formFor && (
         <LotForm

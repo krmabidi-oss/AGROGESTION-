@@ -1087,7 +1087,7 @@ function ZoneDrawer({ parcelle, onClose, onSave }) {
     </div>
   );
 }
-function DetailUnite({ unite, onTracer, onEdit, onClose, onDeleted }) {
+function DetailUnite({ unite, onTracer, onEdit, onClose, onDeleted, hideZone }) {
   const { t } = useLang();
   const [confirmSuppr, setConfirmSuppr] = useState(false);
   const [suppression, setSuppression] = useState(false);

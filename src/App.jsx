@@ -2079,6 +2079,8 @@ function AnnonceForm({ onClose, onSave }) {
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="État, détails, raison de la vente..." rows={3} style={{ ...inputStyle, resize: "none" }} />
 
         <p className="text-[11px] uppercase tracking-wider mt-4 mb-1" style={{ color: "#8C8C82", fontWeight: 600, letterSpacing: "0.05em" }}>{t("vos_coordonnees")}</p>
+           nom_parcelle: { fr: "Nom", en: "Name", ln: "Nkombo", sw: "Jina", kg: "Nkumbu", lu: "Dîna" },
+  culture: { fr: "Culture", en: "Crop", ln: "Mbuma", sw: "Zao", kg: "Mbuma", lu: "Bidimu" },
         <label style={fieldLabel}>{t("nom_vendeur")}</label>
         <input value={vendeur} onChange={(e) => setVendeur(e.target.value)} placeholder="ex. Jean-Pierre M." style={inputStyle} />
 

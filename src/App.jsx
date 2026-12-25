@@ -2014,25 +2014,54 @@ function AnnonceForm({ onClose, onSave }) {
   const [vendeur, setVendeur] = useState("");
   const [telephone, setTelephone] = useState("");
   const [ville, setVille] = useState("");
-  const [photos, setPhotos] = useState([]);
+  const [photos, setPhotos] = useState([]);   // [{ file, preview }]
+  const [videos, setVideos] = useState([]);   // [{ file, preview }]
+  const [envoi, setEnvoi] = useState(false);
 
-  const ajouterPhoto = () => setPhotos([...photos, { id: Date.now() + Math.random() }]);
+  const ajouterPhoto = (e) => {
+    const file = e.target.files?.[0];
+    if (!file || photos.length >= 5) return;
+    setPhotos([...photos, { file, preview: URL.createObjectURL(file) }]);
+    e.target.value = "";
+  };
   const retirerPhoto = (i) => setPhotos(photos.filter((_, idx) => idx !== i));
+
+  const ajouterVideo = (e) => {
+    const file = e.target.files?.[0];
+    if (!file || videos.length >= 5) return;
+    setVideos([...videos, { file, preview: URL.createObjectURL(file) }]);
+    e.target.value = "";
+  };
+  const retirerVideo = (i) => setVideos(videos.filter((_, idx) => idx !== i));
 
   const fieldLabel = { fontSize: 11, fontWeight: 600, color: "#5C5C54", letterSpacing: "0.04em", textTransform: "uppercase" };
   const inputStyle = { width: "100%", marginTop: 6, padding: "11px 12px", borderRadius: 12, border: "1px solid #E7E5DD", background: "#FAFAF7", fontSize: 14, color: "#24261F" };
 
-  const valide = titre.trim() && prix.trim() && vendeur.trim() && telephone.trim();
+  const valide = titre.trim() && prix.trim() && vendeur.trim() && telephone.trim() && !envoi;
 
-  const submit = () => {
+  const submit = async () => {
     if (!valide) return;
-    const now = new Date();
-    onSave({
-      id: Date.now(), titre: titre.trim(), prix: prix.trim(), categorie,
-      description: description.trim(), vendeur: vendeur.trim(), telephone: telephone.trim(),
-      ville: ville.trim(), date: now.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" }),
-      photos,
-    });
+    setEnvoi(true);
+    try {
+      const urlsPhotos = [];
+      for (const p of photos) {
+        urlsPhotos.push(await uploadAnnonceMedia(p.file, "photo"));
+      }
+      const urlsVideos = [];
+      for (const v of videos) {
+        urlsVideos.push(await uploadAnnonceMedia(v.file, "video"));
+      }
+      const now = new Date();
+      onSave({
+        id: Date.now(), titre: titre.trim(), prix: prix.trim(), categorie,
+        description: description.trim(), vendeur: vendeur.trim(), telephone: telephone.trim(),
+        ville: ville.trim(), date: now.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" }),
+        photos: urlsPhotos,
+        videos: urlsVideos,
+      });
+    } catch (err) {
+      alert("Erreur Supabase (upload annonce) : " + (err.message || err));
+    } finally { setEnvoi(false); }
   };
 
   return (
@@ -2043,20 +2072,42 @@ function AnnonceForm({ onClose, onSave }) {
           <button onClick={onClose} className="p-1 rounded-full active:bg-black/5"><X size={20} color="#5C5C54" /></button>
         </div>
 
-        <label style={fieldLabel}>{t("photos_annonce")}</label>
+        <label style={fieldLabel}>{t("photos_annonce")} ({photos.length}/5)</label>
         <div className="flex flex-wrap gap-2 mt-2 mb-1">
           {photos.map((ph, i) => (
-            <div key={ph.id} className="relative w-16 h-16 rounded-xl flex items-center justify-center" style={{ background: "#EAF2EA", border: "1px solid #E7E5DD" }}>
-              <Camera size={20} color="#1F4A3D" />
+            <div key={i} className="relative w-16 h-16 rounded-xl overflow-hidden" style={{ border: "1px solid #E7E5DD" }}>
+              <img src={ph.preview} alt="" className="w-full h-full" style={{ objectFit: "cover" }} />
               <button onClick={() => retirerPhoto(i)} className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center" style={{ background: "#24261F" }}>
                 <X size={11} color="#FAFAF7" />
               </button>
             </div>
           ))}
-          <button onClick={ajouterPhoto} className="w-16 h-16 rounded-xl flex flex-col items-center justify-center gap-1" style={{ border: "1.5px dashed #C9C9BE" }}>
-            <Camera size={18} color="#5C5C54" />
-            <span style={{ fontSize: 9, color: "#5C5C54" }}>{t("photo")}</span>
-          </button>
+          {photos.length < 5 && (
+            <label className="w-16 h-16 rounded-xl flex flex-col items-center justify-center gap-1 cursor-pointer" style={{ border: "1.5px dashed #C9C9BE" }}>
+              <Camera size={18} color="#5C5C54" />
+              <span style={{ fontSize: 9, color: "#5C5C54" }}>{t("photo")}</span>
+              <input type="file" accept="image/*" onChange={ajouterPhoto} className="hidden" />
+            </label>
+          )}
+        </div>
+
+        <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>{t("videos")} ({videos.length}/5)</label>
+        <div className="flex flex-wrap gap-2 mt-2 mb-1">
+          {videos.map((vi, i) => (
+            <div key={i} className="relative w-16 h-16 rounded-xl overflow-hidden flex items-center justify-center" style={{ background: "#24261F", border: "1px solid #E7E5DD" }}>
+              <Video size={20} color="#FAFAF7" />
+              <button onClick={() => retirerVideo(i)} className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center" style={{ background: "#C24A3D" }}>
+                <X size={11} color="#FAFAF7" />
+              </button>
+            </div>
+          ))}
+          {videos.length < 5 && (
+            <label className="w-16 h-16 rounded-xl flex flex-col items-center justify-center gap-1 cursor-pointer" style={{ border: "1.5px dashed #C9C9BE" }}>
+              <Video size={18} color="#5C5C54" />
+              <span style={{ fontSize: 9, color: "#5C5C54" }}>{t("video")}</span>
+              <input type="file" accept="video/*" onChange={ajouterVideo} className="hidden" />
+            </label>
+          )}
         </div>
 
         <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>{t("titre_annonce")}</label>
@@ -2094,7 +2145,9 @@ function AnnonceForm({ onClose, onSave }) {
         </div>
 
         <button onClick={submit} disabled={!valide} className="w-full rounded-2xl py-3.5 mt-5" style={{ background: valide ? "#1F4A3D" : "#C9C9BE" }}>
-          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("publier_annonce")}</span>
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>
+            {envoi ? t("chargement") : t("publier_annonce")}
+          </span>
         </button>
         <p className="text-[11px] text-center mt-2" style={{ color: "#8C8C82" }}>{t("boutique_note")}</p>
       </div>

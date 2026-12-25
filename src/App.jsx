@@ -2107,7 +2107,7 @@ function Boutique({ nav }) {
   const [annonces, setAnnonces] = useState(ANNONCES_INIT);
   const [filtre, setFiltre] = useState(null);
   const [showForm, setShowForm] = useState(false);
-  const [expanded, setExpanded] = useState(null);
+  const [detail, setDetail] = useState(null);
 
   const publier = (a) => { setAnnonces([a, ...annonces]); setShowForm(false); };
   const filtrees = filtre ? annonces.filter((a) => a.categorie === filtre) : annonces;
@@ -2131,61 +2131,84 @@ function Boutique({ nav }) {
 
         <div className="flex flex-col gap-3 mb-5">
           {filtrees.map((a) => {
-            const open = expanded === a.id;
             const hasPhotos = a.photos && a.photos.length > 0;
             return (
-              <div key={a.id} className="rounded-2xl overflow-hidden" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
-                <button onClick={() => setExpanded(open ? null : a.id)} className="w-full p-4 text-left">
-                  <div className="flex items-start gap-3">
-                    {hasPhotos && (
-                      <div className="w-14 h-14 rounded-xl flex items-center justify-center shrink-0" style={{ background: "#EAF2EA" }}>
-                        <Camera size={20} color="#1F4A3D" />
-                      </div>
-                    )}
-                    <div className="flex-1 min-w-0 flex items-start justify-between gap-3">
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{a.titre}</p>
-                        <p className="text-[11px] mt-1" style={{ color: "#8C8C82" }}>{t(a.categorie)} · {a.ville || "—"} · {a.date}</p>
-                      </div>
-                      <span style={{ fontFamily: "'Fraunces', serif", fontSize: 16, fontWeight: 700, color: "#1F4A3D" }}>{a.prix}</span>
-                    </div>
-                  </div>
-                  {open && a.description && <p className="text-[13px] mt-3 leading-relaxed" style={{ color: "#3D3D3A" }}>{a.description}</p>}
-                  {open && hasPhotos && (
-                    <div className="flex gap-2 mt-3 flex-wrap">
-                      {a.photos.map((ph, pi) => (
-                        <div key={ph.id || pi} className="w-16 h-16 rounded-lg flex items-center justify-center" style={{ background: "#EAF2EA" }}>
-                          <Camera size={18} color="#1F4A3D" />
-                        </div>
-                      ))}
+              <button key={a.id} type="button" onClick={() => setDetail(a)}
+                className="w-full text-left rounded-2xl p-4 active:scale-[0.99] transition-transform"
+                style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+                <div className="flex items-start gap-3">
+                  {hasPhotos && (
+                    <div className="w-14 h-14 rounded-xl flex items-center justify-center shrink-0" style={{ background: "#EAF2EA" }}>
+                      <Camera size={20} color="#1F4A3D" />
                     </div>
                   )}
-                </button>
-                {open && (
-                  <div className="px-4 pb-4">
-                    <div className="rounded-xl p-3 flex items-center justify-between" style={{ background: "#FAFAF7" }}>
-                      <div>
-                        <p className="text-[12px]" style={{ color: "#8C8C82" }}>{t("publie_par")}</p>
-                        <p className="text-[13px]" style={{ color: "#24261F", fontWeight: 600 }}>{a.vendeur}</p>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <Phone size={13} color="#1F4A3D" />
-                        <span className="text-[13px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>{a.telephone}</span>
-                      </div>
+                  <div className="flex-1 min-w-0 flex items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{a.titre}</p>
+                      <p className="text-[11px] mt-1" style={{ color: "#8C8C82" }}>{t(a.categorie)} · {a.ville || "—"} · {a.date}</p>
                     </div>
+                    <span style={{ fontFamily: "'Fraunces', serif", fontSize: 16, fontWeight: 700, color: "#1F4A3D" }}>{a.prix}</span>
                   </div>
-                )}
-              </div>
+                </div>
+              </button>
             );
           })}
         </div>
 
         <button onClick={() => setShowForm(true)} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: "#1F4A3D" }}>
           <Plus size={16} color="#FAFAF7" />
-                   <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("deposer_annonce")}</span>
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("deposer_annonce")}</span>
         </button>
         <p className="text-[11px] text-center mt-3" style={{ color: "#C9C9BE" }}>{t("boutique_note")}</p>
       </div>
+
+      {detail && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-5"
+          style={{ background: "rgba(36,38,31,0.55)" }} onClick={() => setDetail(null)}>
+          <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto", maxWidth: 380 }}
+            onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div className="flex-1 min-w-0">
+                <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>{detail.titre}</h2>
+                <p className="text-[11px] mt-1" style={{ color: "#8C8C82" }}>
+                  {t(detail.categorie)} · {detail.ville || "—"} · {detail.date}
+                </p>
+              </div>
+              <button onClick={() => setDetail(null)} className="p-1 rounded-full active:bg-black/5 shrink-0">
+                <X size={20} color="#5C5C54" />
+              </button>
+            </div>
+
+            <p style={{ fontFamily: "'Fraunces', serif", fontSize: 24, fontWeight: 700, color: "#1F4A3D" }}>{detail.prix}</p>
+
+            {detail.description && (
+              <p className="text-[13px] mt-3 leading-relaxed" style={{ color: "#3D3D3A" }}>{detail.description}</p>
+            )}
+
+            {detail.photos && detail.photos.length > 0 && (
+              <div className="flex gap-2 mt-4 flex-wrap">
+                {detail.photos.map((ph, pi) => (
+                  <div key={ph.id || pi} className="w-16 h-16 rounded-lg flex items-center justify-center" style={{ background: "#EAF2EA" }}>
+                    <Camera size={18} color="#1F4A3D" />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="rounded-xl p-3 mt-4 flex items-center justify-between" style={{ background: "#FAFAF7" }}>
+              <div>
+                <p className="text-[12px]" style={{ color: "#8C8C82" }}>{t("publie_par")}</p>
+                <p className="text-[13px]" style={{ color: "#24261F", fontWeight: 600 }}>{detail.vendeur}</p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Phone size={13} color="#1F4A3D" />
+                <span className="text-[13px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>{detail.telephone}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {showForm && <AnnonceForm onClose={() => setShowForm(false)} onSave={publier} />}
     </div>
   );

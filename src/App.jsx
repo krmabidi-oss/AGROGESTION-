@@ -1276,17 +1276,17 @@ function Pepiniere({ nav }) {
 
   const ouvrirAjout = () => setFormFor("new");
   const ouvrirModif = (unite) => { setDetailsFor(null); setFormFor(unite); };
-
   const enregistrerForm = async (data) => {
     const explId = await getExploitationId();
     if (!explId) return;
     if (formFor === "new") {
-      const numero = lots.length + 1;
+      const nom = data.nom && data.nom.trim() ? data.nom.trim() : `Germoir ${lots.length + 1}`;
+      const variete = data.variete && data.variete.trim() ? data.variete.trim() : "—";
       const { data: ins, error } = await supabase
         .from("unites")
         .insert({
           filiere: "agriculture", exploitation: explId, type: "pepiniere",
-          nom: `Germoir ${numero}`, variete: "—",
+          nom, variete,
           surface: data.surface, stade: data.stade,
           traitement: data.traitement, date: data.date,
           sante: 80,
@@ -1297,6 +1297,7 @@ function Pepiniere({ nav }) {
     } else {
       const id = formFor.id;
       const { error } = await supabase.from("unites").update({
+        nom: data.nom, variete: data.variete,
         stade: data.stade, surface: data.surface,
         traitement: data.traitement, date: data.date,
       }).eq("id", id);
@@ -1305,7 +1306,6 @@ function Pepiniere({ nav }) {
     }
     setFormFor(null);
   };
-
   const d = lots.find((x) => x.id === detailsFor);
   const lotEnEdition = formFor === "new" ? null : (lots.find((x) => x.id === formFor?.id) || formFor);
 

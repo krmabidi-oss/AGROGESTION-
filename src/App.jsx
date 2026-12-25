@@ -2553,6 +2553,229 @@ function Boutique({ nav }) {
     </div>
   );
 }
+/* ---------------- MESSAGERIE ---------------- */
+function Messagerie({ nav }) {
+  const { t } = useLang();
+  const [messages, setMessages] = useState([]);
+  const [chargement, setChargement] = useState(true);
+  const [conv, setConv] = useState(null);
+  const [reponse, setReponse] = useState("");
+  const [enCours, setEnCours] = useState(false);
+
+  const charger = async () => {
+    setChargement(true);
+    try {
+      const { data, error } = await supabase
+        .from("messages")
+        .select("id, annonce_id, expediteur_nom, destinataire, contenu, lu, created_at")
+        .order("created_at", { ascending: true });
+      if (error) { alert("Erreur Supabase (messages) : " + error.message); setMessages([]); }
+      else setMessages(data || []);
+    } catch (e) {
+      alert("Erreur Supabase (messages) : " + (e.message || e));
+    } finally { setChargement(false); }
+  };
+
+  useEffect(() => { charger(); }, []);
+
+  // Charge les annonces pour récupérer titre + téléphone du vendeur
+  const [annonces, setAnnonces] = useState([]);
+  useEffect(() => {
+    (async () => {
+      const { data, error } = await supabase
+        .from("annonces")
+        .select("id, titre, vendeur, telephone");
+      if (!error && data) setAnnonces(data);
+    })();
+  }, []);
+
+  // Grouper messages par annonce_id
+  const groupes = {};
+  messages.forEach((m) => {
+    const k = m.annonce_id ?? "sans";
+    if (!groupes[k]) groupes[k] = [];
+    groupes[k].push(m);
+  });
+  const convs = Object.entries(groupes).map(([annonce_id, items]) => {
+    const annonce = annonces.find((a) => String(a.id) === String(annonce_id));
+    return {
+      annonce_id,
+      annonce,
+      items,
+      dernier: items[items.length - 1],
+      nonLus: items.filter((m) => !m.lu).length,
+    };
+  }).sort((a, b) => {
+    const ta = new Date(a.dernier?.created_at || 0).getTime();
+    const tb = new Date(b.dernier?.created_at || 0).getTime();
+    return tb - ta;
+  });
+
+  const ouvrirConv = async (c) => {
+    setConv(c);
+    setReponse("");
+    // Marquer tous les messages de cette conversation comme lus
+    const ids = c.items.map((m) => m.id).filter(Boolean);
+    if (ids.length) {
+      await supabase.from("messages").update({ lu: true }).in("id", ids);
+      setMessages((prev) => prev.map((m) => ids.includes(m.id) ? { ...m, lu: true } : m));
+    }
+  };
+
+  const envoyerReponse = async () => {
+    if (!conv || enCours) return;
+    if (!reponse.trim()) return;
+    const vendeur = conv.annonce?.vendeur || "Vendeur";
+    setEnCours(true);
+    try {
+      const { error } = await supabase.from("messages").insert({
+        annonce_id: conv.annonce?.id ?? conv.annonce_id,
+        expediteur_nom: vendeur,
+        destinataire: conv.dernier?.expediteur_nom || "",
+        contenu: reponse.trim(),
+      });
+      if (error) { alert("Erreur Supabase (réponse) : " + error.message); return; }
+      const { data } = await supabase
+        .from("messages")
+        .select("id, annonce_id, expediteur_nom, destinataire, contenu, lu, created_at")
+        .eq("annonce_id", conv.annonce?.id ?? conv.annonce_id)
+        .order("created_at", { ascending: true });
+      if (data) {
+        setMessages((prev) => {
+          const autres = prev.filter((m) => String(m.annonce_id) !== String(conv.annonce?.id ?? conv.annonce_id));
+          return [...autres, ...data].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+        });
+        setConv({ ...conv, items: data, dernier: data[data.length - 1] });
+      }
+      setReponse("");
+    } catch (e) {
+      alert("Erreur Supabase (réponse) : " + (e.message || e));
+    } finally { setEnCours(false); }
+  };
+
+  const transmettreNumero = async () => {
+    if (!conv?.annonce?.telephone) { alert("Aucun numéro renseigné sur cette annonce."); return; }
+    const vendeur = conv.annonce?.vendeur || "Vendeur";
+    const tel = conv.annonce.telephone;
+    const texte = `Bonjour, voici mon numéro : ${tel}\n— ${vendeur}`;
+    setEnCours(true);
+    try {
+      const { error } = await supabase.from("messages").insert({
+        annonce_id: conv.annonce.id,
+        expediteur_nom: vendeur,
+        destinataire: conv.dernier?.expediteur_nom || "",
+        contenu: texte,
+      });
+      if (error) { alert("Erreur Supabase (transmission) : " + error.message); return; }
+      const { data } = await supabase
+        .from("messages")
+        .select("id, annonce_id, expediteur_nom, destinataire, contenu, lu, created_at")
+        .eq("annonce_id", conv.annonce.id)
+        .order("created_at", { ascending: true });
+      if (data) {
+        setMessages((prev) => {
+          const autres = prev.filter((m) => String(m.annonce_id) !== String(conv.annonce.id));
+          return [...autres, ...data].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+        });
+        setConv({ ...conv, items: data, dernier: data[data.length - 1] });
+      }
+    } catch (e) {
+      alert("Erreur Supabase (transmission) : " + (e.message || e));
+    } finally { setEnCours(false); }
+  };
+
+  return (
+    <div className="pb-24">
+      <TopBar title={t("titre_messagerie")} onBack={() => (conv ? setConv(null) : nav("boutique"))} />
+      <div className="px-5">
+        {!conv && chargement && (
+          <p className="text-[13px] text-center py-6" style={{ color: "#8C8C82" }}>{t("chargement")}</p>
+        )}
+
+        {!conv && !chargement && convs.length === 0 && (
+          <p className="px-4 py-10 text-[13px] text-center" style={{ color: "#8C8C82" }}>{t("aucun_message")}</p>
+        )}
+
+        {!conv && !chargement && convs.map((c) => (
+          <button key={c.annonce_id} type="button" onClick={() => ouvrirConv(c)}
+            className="w-full text-left rounded-2xl p-4 mb-3 active:scale-[0.99] transition-transform"
+            style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex-1 min-w-0">
+                <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>
+                  {c.annonce?.titre || "Annonce supprimée"}
+                </p>
+                <p className="text-[11px] mt-0.5" style={{ color: "#8C8C82" }}>
+                  {c.items.length} message{c.items.length > 1 ? "s" : ""}
+                  {c.dernier?.expediteur_nom ? ` · ${c.dernier.expediteur_nom}` : ""}
+                </p>
+                <p className="text-[12px] mt-1 truncate" style={{ color: "#3D3D3A" }}>
+                  {c.dernier?.contenu || "—"}
+                </p>
+              </div>
+              {c.nonLus > 0 && (
+                <span className="text-[11px] px-2 py-0.5 rounded-full shrink-0"
+                  style={{ background: "#E8A33D", color: "#24261F", fontWeight: 700 }}>
+                  {c.nonLus}
+                </span>
+              )}
+            </div>
+          </button>
+        ))}
+
+        {conv && (
+          <div className="pb-3">
+            <div className="rounded-2xl p-4 mb-3" style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}>
+              <p className="text-[12px]" style={{ color: "#8C8C82" }}>{t("publie_par")}</p>
+              <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>
+                {conv.annonce?.vendeur || "—"}
+              </p>
+              {conv.annonce?.titre && (
+                <p className="text-[12px] mt-0.5" style={{ color: "#1F4A3D" }}>{conv.annonce.titre}</p>
+              )}
+            </div>
+
+            {conv.items.map((m) => {
+              const vendeur = conv.annonce?.vendeur || "Vendeur";
+              const deMoi = (m.expediteur_nom || "") === vendeur;
+              return (
+                <div key={m.id} className="mb-2 flex" style={{ justifyContent: deMoi ? "flex-end" : "flex-start" }}>
+                  <div className="rounded-2xl px-3.5 py-2.5 max-w-[80%]"
+                    style={{ background: deMoi ? "#1F4A3D" : "#FFFFFF", border: deMoi ? "none" : "1px solid #E7E5DD" }}>
+                    <p className="text-[10px] mb-1" style={{ color: deMoi ? "#B9D3C4" : "#8C8C82", fontWeight: 600 }}>
+                      {m.expediteur_nom || "?"}
+                    </p>
+                    <p className="text-[13px]" style={{ color: deMoi ? "#FAFAF7" : "#24261F", whiteSpace: "pre-wrap" }}>
+                      {m.contenu}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+
+            <div className="rounded-2xl p-3 mt-3" style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}>
+              <textarea value={reponse} onChange={(e) => setReponse(e.target.value)} rows={2}
+                placeholder="Votre réponse..."
+                style={{ width: "100%", padding: "10px 12px", borderRadius: 12, border: "1px solid #E7E5DD", background: "#FFFFFF", fontSize: 14, color: "#24261F", resize: "none", fontFamily: "inherit" }} />
+              <div className="flex gap-2 mt-2">
+                <button type="button" onClick={transmettreNumero} disabled={enCours || !conv.annonce?.telephone}
+                  className="flex-1 rounded-xl py-2.5"
+                  style={{ background: (enCours || !conv.annonce?.telephone) ? "#C9C9BE" : "#E8A33D" }}>
+                  <span className="text-[12px]" style={{ color: "#24261F", fontWeight: 700 }}>{t("transmettre_numero")}</span>
+                </button>
+                <button type="button" onClick={envoyerReponse} disabled={enCours || !reponse.trim()}
+                  className="flex-1 rounded-xl py-2.5"
+                  style={{ background: (enCours || !reponse.trim()) ? "#C9C9BE" : "#1F4A3D" }}>
+                  <span className="text-[12px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{enCours ? "Envoi..." : "Répondre"}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 /* ---------------- INVENTAIRE ---------------- */
 function Inventaire({ nav }) {
   const { t } = useLang();

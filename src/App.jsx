@@ -1134,7 +1134,7 @@ function DetailUnite({ unite, onTracer, onEdit, onClose, onDeleted, hideZone }) 
 
         <UnitePhoto unite={unite} onClose={onClose} />
 
-        {unite.zone && unite.zone.length >= 3 && (
+             {!hideZone && unite.zone && unite.zone.length >= 3 && (
           <div className="mt-4">
             <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} width="100%" height={160} className="rounded-2xl" style={{ display: "block", border: "1px solid #E7E5DD" }}>
               <TerrainBg />

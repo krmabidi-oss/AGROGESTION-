@@ -2166,18 +2166,133 @@ function AnnonceForm({ onClose, onSave }) {
 
 function Boutique({ nav }) {
   const { t } = useLang();
-  const [annonces, setAnnonces] = useState(ANNONCES_INIT);
+  const [annonces, setAnnonces] = useState([]);
+  const [chargement, setChargement] = useState(true);
   const [filtre, setFiltre] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [detail, setDetail] = useState(null);
+  const [envoiMsg, setEnvoiMsg] = useState(false);
+  const [nomExp, setNomExp] = useState("");
+  const [contenu, setContenu] = useState("");
+  const [enCours, setEnCours] = useState(false);
+  const [confirme, setConfirme] = useState(false);
 
-  const publier = (a) => { setAnnonces([a, ...annonces]); setShowForm(false); };
+  useEffect(() => {
+    let annule = false;
+    (async () => {
+      const { data, error } = await supabase
+        .from("annonces")
+        .select("id, titre, prix, categorie, description, vendeur, telephone, ville, date_pub, photos, videos, exploitation")
+        .order("id", { ascending: false });
+      if (error) {
+        setChargement(false);
+        alert("Erreur Supabase (annonces) : " + error.message);
+        if (!annule) setAnnonces(ANNONCES_INIT);
+        return;
+      }
+      if (!annule) {
+        if (data && data.length > 0) {
+          setAnnonces(data.map((a) => ({
+            id: a.id,
+            titre: a.titre || "",
+            prix: a.prix || "",
+            categorie: a.categorie || "",
+            description: a.description || "",
+            vendeur: a.vendeur || "",
+            telephone: a.telephone || "",
+            ville: a.ville || "",
+            date: a.date_pub || "",
+            photos: Array.isArray(a.photos) ? a.photos : [],
+            videos: Array.isArray(a.videos) ? a.videos : [],
+          })));
+        } else {
+          setAnnonces(ANNONCES_INIT);
+        }
+        setChargement(false);
+      }
+    })();
+    return () => { annule = true; };
+  }, []);
+
+  const publier = async (a) => {
+    const explId = await getExploitationId();
+    const { data, error } = await supabase
+      .from("annonces")
+      .insert({
+        exploitation: explId,
+        titre: a.titre,
+        prix: a.prix,
+        categorie: a.categorie,
+        description: a.description,
+        vendeur: a.vendeur,
+        telephone: a.telephone,
+        ville: a.ville,
+        date_pub: a.date,
+        photos: a.photos || [],
+        videos: a.videos || [],
+      })
+      .select();
+    if (error) { alert("Erreur Supabase (ajout annonce) : " + error.message); return; }
+    const ins = data && data[0];
+    if (ins) {
+      setAnnonces([{
+        id: ins.id,
+        titre: ins.titre || "",
+        prix: ins.prix || "",
+        categorie: ins.categorie || "",
+        description: ins.description || "",
+        vendeur: ins.vendeur || "",
+        telephone: ins.telephone || "",
+        ville: ins.ville || "",
+        date: ins.date_pub || "",
+        photos: Array.isArray(ins.photos) ? ins.photos : [],
+        videos: Array.isArray(ins.videos) ? ins.videos : [],
+      }, ...annonces]);
+    }
+    setShowForm(false);
+  };
+
   const filtrees = filtre ? annonces.filter((a) => a.categorie === filtre) : annonces;
 
   const medias = (a) => {
     const ph = Array.isArray(a.photos) ? a.photos : [];
     const vi = Array.isArray(a.videos) ? a.videos : [];
     return { ph, vi };
+  };
+
+  const fermerDetail = () => {
+    setDetail(null);
+    setEnvoiMsg(false);
+    setNomExp("");
+    setContenu("");
+    setConfirme(false);
+  };
+
+  const envoyerMessage = async () => {
+    if (!detail || enCours) return;
+    if (!nomExp.trim() || !contenu.trim()) return;
+    setEnCours(true);
+    try {
+      const { error } = await supabase.from("messages").insert({
+        annonce_id: detail.id,
+        expediteur_nom: nomExp.trim(),
+        destinataire: detail.vendeur || "",
+        contenu: contenu.trim(),
+      });
+      if (error) {
+        alert("Erreur Supabase (message) : " + error.message);
+      } else {
+        setConfirme(true);
+        setNomExp("");
+        setContenu("");
+        setTimeout(() => {
+          setEnvoiMsg(false);
+          setConfirme(false);
+        }, 1200);
+      }
+    } catch (e) {
+      alert("Erreur Supabase (message) : " + (e.message || e));
+    } finally { setEnCours(false); }
   };
 
   return (
@@ -2195,32 +2310,40 @@ function Boutique({ nav }) {
           ))}
         </div>
 
-        {filtrees.length === 0 && <p className="px-4 py-10 text-[13px] text-center" style={{ color: "#8C8C82" }}>{t("aucune_annonce")}</p>}
+        {chargement && (
+          <p className="text-[13px] text-center py-6" style={{ color: "#8C8C82" }}>{t("chargement")}</p>
+        )}
 
-        <div className="flex flex-col gap-3 mb-5">
-          {filtrees.map((a) => {
-            const { ph } = medias(a);
-            const premierePhoto = ph.length > 0 && typeof ph[0] === "string" ? ph[0] : null;
-            return (
-              <button key={a.id} type="button" onClick={() => setDetail(a)}
-                className="w-full text-left rounded-2xl p-4 active:scale-[0.99] transition-transform"
-                style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
-                <div className="flex items-start gap-3">
-                  {premierePhoto && (
-                    <img src={premierePhoto} alt="" className="w-14 h-14 rounded-xl shrink-0" style={{ objectFit: "cover" }} />
-                  )}
-                  <div className="flex-1 min-w-0 flex items-start justify-between gap-3">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{a.titre}</p>
-                      <p className="text-[11px] mt-1" style={{ color: "#8C8C82" }}>{t(a.categorie)} · {a.ville || "—"} · {a.date}</p>
+        {!chargement && filtrees.length === 0 && (
+          <p className="px-4 py-10 text-[13px] text-center" style={{ color: "#8C8C82" }}>{t("aucune_annonce")}</p>
+        )}
+
+        {!chargement && (
+          <div className="flex flex-col gap-3 mb-5">
+            {filtrees.map((a) => {
+              const { ph } = medias(a);
+              const premierePhoto = ph.length > 0 && typeof ph[0] === "string" ? ph[0] : null;
+              return (
+                <button key={a.id} type="button" onClick={() => setDetail(a)}
+                  className="w-full text-left rounded-2xl p-4 active:scale-[0.99] transition-transform"
+                  style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+                  <div className="flex items-start gap-3">
+                    {premierePhoto && (
+                      <img src={premierePhoto} alt="" className="w-14 h-14 rounded-xl shrink-0" style={{ objectFit: "cover" }} />
+                    )}
+                    <div className="flex-1 min-w-0 flex items-start justify-between gap-3">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{a.titre}</p>
+                        <p className="text-[11px] mt-1" style={{ color: "#8C8C82" }}>{t(a.categorie)} · {a.ville || "—"} · {a.date}</p>
+                      </div>
+                      <span style={{ fontFamily: "'Fraunces', serif", fontSize: 16, fontWeight: 700, color: "#1F4A3D" }}>{a.prix}</span>
                     </div>
-                    <span style={{ fontFamily: "'Fraunces', serif", fontSize: 16, fontWeight: 700, color: "#1F4A3D" }}>{a.prix}</span>
                   </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <button onClick={() => setShowForm(true)} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: "#1F4A3D" }}>
           <Plus size={16} color="#FAFAF7" />
@@ -2233,7 +2356,7 @@ function Boutique({ nav }) {
         const { ph, vi } = medias(detail);
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-5"
-            style={{ background: "rgba(36,38,31,0.55)" }} onClick={() => setDetail(null)}>
+            style={{ background: "rgba(36,38,31,0.55)" }} onClick={fermerDetail}>
             <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto", maxWidth: 380 }}
               onClick={(e) => e.stopPropagation()}>
               <div className="flex items-start justify-between gap-3 mb-3">
@@ -2243,7 +2366,7 @@ function Boutique({ nav }) {
                     {t(detail.categorie)} · {detail.ville || "—"} · {detail.date}
                   </p>
                 </div>
-                <button onClick={() => setDetail(null)} className="p-1 rounded-full active:bg-black/5 shrink-0">
+                <button onClick={fermerDetail} className="p-1 rounded-full active:bg-black/5 shrink-0">
                   <X size={20} color="#5C5C54" />
                 </button>
               </div>
@@ -2290,16 +2413,50 @@ function Boutique({ nav }) {
                 </>
               )}
 
-              <div className="rounded-xl p-3 mt-4 flex items-center justify-between" style={{ background: "#FAFAF7" }}>
-                <div>
-                  <p className="text-[12px]" style={{ color: "#8C8C82" }}>{t("publie_par")}</p>
-                  <p className="text-[13px]" style={{ color: "#24261F", fontWeight: 600 }}>{detail.vendeur}</p>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Phone size={13} color="#1F4A3D" />
-                  <span className="text-[13px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>{detail.telephone}</span>
-                </div>
+              <div className="rounded-xl p-3 mt-4" style={{ background: "#FAFAF7" }}>
+                <p className="text-[12px]" style={{ color: "#8C8C82" }}>{t("publie_par")}</p>
+                <p className="text-[13px]" style={{ color: "#24261F", fontWeight: 600 }}>{detail.vendeur || "—"}</p>
               </div>
+
+              {!envoiMsg && !confirme && (
+                <button type="button" onClick={() => setEnvoiMsg(true)}
+                  className="w-full rounded-xl py-3 mt-3 flex items-center justify-center gap-2"
+                  style={{ background: "#1F4A3D" }}>
+                  <Phone size={15} color="#FAFAF7" />
+                  <span className="text-[13px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("envoyer_message")}</span>
+                </button>
+              )}
+
+              {envoiMsg && !confirme && (
+                <div className="mt-3 rounded-xl p-3" style={{ background: "#FAFAF7", border: "1px solid #E7E5DD" }}>
+                  <p className="text-[12px] mb-2" style={{ color: "#24261F", fontWeight: 600 }}>{t("envoyer_message")}</p>
+                  <label style={{ fontSize: 11, fontWeight: 600, color: "#5C5C54", letterSpacing: "0.04em", textTransform: "uppercase" }}>{t("nom_vendeur")}</label>
+                  <input value={nomExp} onChange={(e) => setNomExp(e.target.value)} placeholder="Votre nom"
+                    style={{ width: "100%", marginTop: 6, padding: "11px 12px", borderRadius: 12, border: "1px solid #E7E5DD", background: "#FFFFFF", fontSize: 14, color: "#24261F" }} />
+                  <label style={{ fontSize: 11, fontWeight: 600, color: "#5C5C54", letterSpacing: "0.04em", textTransform: "uppercase", display: "block", marginTop: 10 }}>{t("observation")}</label>
+                  <textarea value={contenu} onChange={(e) => setContenu(e.target.value)} rows={3} placeholder="Votre message..."
+                    style={{ width: "100%", marginTop: 6, padding: "11px 12px", borderRadius: 12, border: "1px solid #E7E5DD", background: "#FFFFFF", fontSize: 14, color: "#24261F", resize: "none", fontFamily: "inherit" }} />
+                  <div className="flex gap-2 mt-3">
+                    <button type="button" onClick={() => { setEnvoiMsg(false); setNomExp(""); setContenu(""); }} disabled={enCours}
+                      className="flex-1 rounded-xl py-2.5"
+                      style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+                      <span className="text-[13px]" style={{ color: "#5C5C54", fontWeight: 600 }}>Annuler</span>
+                    </button>
+                    <button type="button" onClick={envoyerMessage} disabled={enCours || !nomExp.trim() || !contenu.trim()}
+                      className="flex-1 rounded-xl py-2.5"
+                      style={{ background: (enCours || !nomExp.trim() || !contenu.trim()) ? "#C9C9BE" : "#1F4A3D" }}>
+                      <span className="text-[13px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{enCours ? "Envoi..." : "Envoyer"}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {confirme && (
+                <div className="mt-3 rounded-xl p-3 flex items-center gap-2" style={{ background: "#EAF2EA" }}>
+                  <CheckCircle2 size={16} color="#1F4A3D" />
+                  <span className="text-[13px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>{t("message_envoye")}</span>
+                </div>
+              )}
             </div>
           </div>
         );

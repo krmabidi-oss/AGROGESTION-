@@ -2017,17 +2017,23 @@ async function uploadAnnonceMedia(file, kind) {
   const { data } = supabase.storage.from("annonces_medias").getPublicUrl(chemin);
   return data.publicUrl;
 }
-function AnnonceForm({ onClose, onSave }) {
+function AnnonceForm({ annonce, onClose, onSave }) {
   const { t } = useLang();
-  const [titre, setTitre] = useState("");
-  const [prix, setPrix] = useState("");
-  const [categorie, setCategorie] = useState(CATEGORIES_BOUTIQUE[0]);
-  const [description, setDescription] = useState("");
-  const [vendeur, setVendeur] = useState("");
-  const [telephone, setTelephone] = useState("");
-  const [ville, setVille] = useState("");
-  const [photos, setPhotos] = useState([]);   // [{ file, preview }]
-  const [videos, setVideos] = useState([]);   // [{ file, preview }]
+  const enEdition = !!annonce;
+  const [titre, setTitre] = useState(annonce?.titre || "");
+  const [prix, setPrix] = useState(annonce?.prix || "");
+  const [categorie, setCategorie] = useState(annonce?.categorie || CATEGORIES_BOUTIQUE[0]);
+  const [description, setDescription] = useState(annonce?.description || "");
+  const [vendeur, setVendeur] = useState(annonce?.vendeur || "");
+  const [telephone, setTelephone] = useState(annonce?.telephone || "");
+  const [ville, setVille] = useState(annonce?.ville || "");
+  // Médias : { kind: "url" | "file", value/url | preview }
+  const [photos, setPhotos] = useState(
+    (annonce?.photos || []).map((u) => typeof u === "string" ? { url: u } : null).filter(Boolean)
+  );
+  const [videos, setVideos] = useState(
+    (annonce?.videos || []).map((u) => typeof u === "string" ? { url: u } : null).filter(Boolean)
+  );
   const [envoi, setEnvoi] = useState(false);
 
   const ajouterPhoto = (e) => {
@@ -2057,17 +2063,21 @@ function AnnonceForm({ onClose, onSave }) {
     try {
       const urlsPhotos = [];
       for (const p of photos) {
-        urlsPhotos.push(await uploadAnnonceMedia(p.file, "photo"));
+        if (p.url) urlsPhotos.push(p.url);
+        else if (p.file) urlsPhotos.push(await uploadAnnonceMedia(p.file, "photo"));
       }
       const urlsVideos = [];
       for (const v of videos) {
-        urlsVideos.push(await uploadAnnonceMedia(v.file, "video"));
+        if (v.url) urlsVideos.push(v.url);
+        else if (v.file) urlsVideos.push(await uploadAnnonceMedia(v.file, "video"));
       }
       const now = new Date();
       onSave({
-        id: Date.now(), titre: titre.trim(), prix: prix.trim(), categorie,
+        ...(enEdition ? { id: annonce.id } : { id: Date.now() }),
+        titre: titre.trim(), prix: prix.trim(), categorie,
         description: description.trim(), vendeur: vendeur.trim(), telephone: telephone.trim(),
-        ville: ville.trim(), date: now.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" }),
+        ville: ville.trim(),
+        date: enEdition ? annonce.date : now.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" }),
         photos: urlsPhotos,
         videos: urlsVideos,
       });
@@ -2080,7 +2090,9 @@ function AnnonceForm({ onClose, onSave }) {
     <div className="absolute inset-0 z-20 flex flex-col justify-end" style={{ background: "rgba(36,38,31,0.4)" }}>
       <div className="rounded-t-3xl p-5 pb-8" style={{ background: "#FFFFFF", maxHeight: "90%", overflowY: "auto" }}>
         <div className="flex items-center justify-between mb-5">
-          <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>{t("nouvelle_annonce")}</h2>
+          <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>
+            {enEdition ? "Modifier l'annonce" : t("nouvelle_annonce")}
+          </h2>
           <button onClick={onClose} className="p-1 rounded-full active:bg-black/5"><X size={20} color="#5C5C54" /></button>
         </div>
 
@@ -2088,7 +2100,7 @@ function AnnonceForm({ onClose, onSave }) {
         <div className="flex flex-wrap gap-2 mt-2 mb-1">
           {photos.map((ph, i) => (
             <div key={i} className="relative w-16 h-16 rounded-xl overflow-hidden" style={{ border: "1px solid #E7E5DD" }}>
-              <img src={ph.preview} alt="" className="w-full h-full" style={{ objectFit: "cover" }} />
+              <img src={ph.preview || ph.url} alt="" className="w-full h-full" style={{ objectFit: "cover" }} />
               <button onClick={() => retirerPhoto(i)} className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center" style={{ background: "#24261F" }}>
                 <X size={11} color="#FAFAF7" />
               </button>
@@ -2158,7 +2170,7 @@ function AnnonceForm({ onClose, onSave }) {
 
         <button onClick={submit} disabled={!valide} className="w-full rounded-2xl py-3.5 mt-5" style={{ background: valide ? "#1F4A3D" : "#C9C9BE" }}>
           <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>
-            {envoi ? t("chargement") : t("publier_annonce")}
+            {envoi ? t("chargement") : (enEdition ? "Enregistrer les modifications" : t("publier_annonce"))}
           </span>
         </button>
         <p className="text-[11px] text-center mt-2" style={{ color: "#8C8C82" }}>{t("boutique_note")}</p>

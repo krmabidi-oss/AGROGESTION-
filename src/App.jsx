@@ -1235,8 +1235,8 @@ function Pepiniere({ nav }) {
   const { t } = useLang();
   const [lots, setLots] = useState([]);
   const [chargement, setChargement] = useState(true);
-  const [drawingFor, setDrawingFor] = useState(null);
   const [detailsFor, setDetailsFor] = useState(null);
+  const [formFor, setFormFor] = useState(null);
 
   useEffect(() => {
     let annule = false;
@@ -1245,33 +1245,29 @@ function Pepiniere({ nav }) {
       if (!explId || annule) return;
       let { data, error } = await supabase
         .from("unites")
-              .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type, image_url")
+        .select("id, nom, variete, surface, stade, sante, traitement, date, zone, filiere, exploitation, type, image_url")
         .eq("filiere", "agriculture")
         .eq("type", "pepiniere");
       if (error) { setChargement(false); alert("Erreur Supabase (lecture pepiniere) : " + error.message); return; }
 
-      // Première fois : semer les germoirs de démo
       if (!data || data.length === 0) {
         const aSemer = PEPINIERE.map((u) => ({
           filiere: "agriculture", exploitation: explId, type: "pepiniere",
           nom: u.nom, variete: u.variete, surface: u.surface,
-          stade: u.stade, sante: u.sante, traitement: u.traitement, zone: u.zone,
+          stade: u.stade, sante: u.sante, traitement: u.traitement,
         }));
         const ins = await supabase.from("unites").insert(aSemer);
         if (ins.error) { setChargement(false); alert("Erreur Supabase (semis pepiniere) : " + ins.error.message); return; }
         ({ data, error } = await supabase
           .from("unites")
-                  .select("id, nom, variete, surface, stade, sante, traitement, zone, filiere, exploitation, type, image_url")
+          .select("id, nom, variete, surface, stade, sante, traitement, date, zone, filiere, exploitation, type, image_url")
           .eq("filiere", "agriculture")
           .eq("type", "pepiniere"));
         if (error) { setChargement(false); alert("Erreur Supabase (relecture pepiniere) : " + error.message); return; }
       }
 
       if (!annule) {
-        setLots((data || []).map((u) => ({
-          ...u,
-          zone: Array.isArray(u.zone) ? u.zone : (typeof u.zone === "string" ? JSON.parse(u.zone) : null),
-        })));
+        setLots(data || []);
         setChargement(false);
       }
     })();
@@ -1279,26 +1275,40 @@ function Pepiniere({ nav }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const saveZone = async (id, points) => {
-    setDrawingFor(null);
-    const { error } = await supabase.from("unites").update({ zone: points }).eq("id", id);
-    if (error) { alert("Erreur Supabase (contour pepiniere) : " + error.message); return; }
-    setLots(lots.map((l) => l.id === id ? { ...l, zone: points } : l));
-  };
+  const ouvrirAjout = () => setFormFor("new");
+  const ouvrirModif = (unite) => { setDetailsFor(null); setFormFor(unite); };
 
-  const ajouterLot = async () => {
+  const enregistrerForm = async (data) => {
     const explId = await getExploitationId();
     if (!explId) return;
-    const numero = lots.length + 1;
-    const { data, error } = await supabase
-      .from("unites")
-      .insert({ filiere: "agriculture", exploitation: explId, type: "pepiniere", nom: `Germoir ${numero}`, variete: "—", surface: "—", stade: "—", sante: 80, traitement: "—" })
-      .select();
-    if (error) { alert("Erreur Supabase (ajouter lot) : " + error.message); return; }
-    if (data && data[0]) setLots([...lots, data[0]]);
+    if (formFor === "new") {
+      const numero = lots.length + 1;
+      const { data: ins, error } = await supabase
+        .from("unites")
+        .insert({
+          filiere: "agriculture", exploitation: explId, type: "pepiniere",
+          nom: `Germoir ${numero}`, variete: "—",
+          surface: data.surface, stade: data.stade,
+          traitement: data.traitement, date: data.date,
+          sante: 80,
+        })
+        .select();
+      if (error) { alert("Erreur Supabase (ajout lot) : " + error.message); return; }
+      if (ins && ins[0]) setLots([...lots, ins[0]]);
+    } else {
+      const id = formFor.id;
+      const { error } = await supabase.from("unites").update({
+        stade: data.stade, surface: data.surface,
+        traitement: data.traitement, date: data.date,
+      }).eq("id", id);
+      if (error) { alert("Erreur Supabase (modif lot) : " + error.message); return; }
+      setLots(lots.map((l) => l.id === id ? { ...l, ...data } : l));
+    }
+    setFormFor(null);
   };
 
-  const p = lots.find((x) => x.id === drawingFor);
+  const d = lots.find((x) => x.id === detailsFor);
+  const lotEnEdition = formFor === "new" ? null : (lots.find((x) => x.id === formFor?.id) || formFor);
 
   return (
     <div className="pb-24 relative min-h-full">
@@ -1307,7 +1317,8 @@ function Pepiniere({ nav }) {
         {chargement && (
           <p className="text-[13px] text-center py-6" style={{ color: "#8C8C82" }}>{t("chargement")}</p>
         )}
-              {lots.map((pc) => (
+
+        {lots.map((pc) => (
           <button key={pc.id} onClick={() => setDetailsFor(pc.id)}
             className="w-full text-left rounded-2xl p-4 mb-3 active:scale-[0.99] transition-transform block"
             style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
@@ -1343,24 +1354,33 @@ function Pepiniere({ nav }) {
             <SanteBar value={pc.sante} />
           </button>
         ))}
-        <button
-          onClick={ajouterLot}
+
+        <button onClick={ouvrirAjout}
           className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2 mt-1"
-          style={{ background: "#24261F" }}
-        >
+          style={{ background: "#24261F" }}>
           <Plus size={16} color="#FAFAF7" />
           <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("ajouter_lot_semis")}</span>
         </button>
       </div>
-                    {(() => { const d = lots.find((x) => x.id === detailsFor); return d && !p
-        ? <DetailUnite unite={d} onTracer={() => setDrawingFor(d.id)} onClose={() => setDetailsFor(null)}
-            onDeleted={(id) => setLots((prev) => prev.filter((x) => x.id !== id))} />
-        : null; })()}
-      {p && <ZoneDrawer parcelle={p} onClose={() => setDrawingFor(null)} onSave={(points) => saveZone(p.id, points)} />}
+
+      {d && !formFor && (
+        <DetailUnite unite={d}
+          onEdit={() => ouvrirModif(d)}
+          onClose={() => setDetailsFor(null)}
+          onDeleted={(id) => setLots((prev) => prev.filter((x) => x.id !== id))}
+          hideZone={true} />
+      )}
+      {formFor && (
+        <LotForm
+          initial={formFor === "new" ? null : lotEnEdition}
+          onClose={() => setFormFor(null)}
+          onSave={enregistrerForm}
+          isPepiniere={true}
+        />
+      )}
     </div>
   );
 }
-  
 
 /* ---------------- PHYTOSANITAIRE ---------------- */
 function UtilisationForm({ produits, onClose, onSave }) {

@@ -736,20 +736,23 @@ async function getExploitationId() {
     data = ins.data;
   }
   return data[0].id;
-}
 function LotForm({ initial, onClose, onSave, isPepiniere }) {
   const { t } = useLang();
+  const [nom, setNom]           = useState(initial?.nom || "");
+  const [variete, setVariete]   = useState(initial?.variete || "");
   const [stade, setStade]       = useState(initial?.stade || "");
   const [surface, setSurface]   = useState(initial?.surface || "");
   const [traitement, setTraitement] = useState(initial?.traitement || "");
   const [date, setDate]         = useState(initial?.date || "");
 
-  const valide = stade.trim() && surface.trim();
+  const valide = nom.trim() && stade.trim() && surface.trim();
 
   const submit = () => {
     if (!valide) return;
     onSave({
       ...(initial || {}),
+      nom: nom.trim(),
+      variete: variete.trim(),
       stade: stade.trim(),
       surface: surface.trim(),
       traitement: traitement.trim(),
@@ -777,9 +780,17 @@ function LotForm({ initial, onClose, onSave, isPepiniere }) {
           </button>
         </div>
 
-        <label style={fieldLabel}>{t("vigueur_lot")}</label>
+        <label style={fieldLabel}>{t("nom_parcelle")}</label>
+        <input value={nom} onChange={(e) => setNom(e.target.value)}
+               placeholder={isPepiniere ? "ex. Germoir 8" : "ex. Parcelle 8"} style={inputStyle} autoFocus />
+
+        <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>{t("culture")}</label>
+        <input value={variete} onChange={(e) => setVariete(e.target.value)}
+               placeholder="ex. Arabica Bourbon" style={inputStyle} />
+
+        <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>{t("vigueur_lot")}</label>
         <input value={stade} onChange={(e) => setStade(e.target.value)}
-               placeholder="ex. Maturation" style={inputStyle} autoFocus />
+               placeholder="ex. Maturation" style={inputStyle} />
 
         <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>{t("surface")}</label>
         <input value={surface} onChange={(e) => setSurface(e.target.value)}

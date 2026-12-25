@@ -745,7 +745,7 @@ async function getExploitationId() {
   }
   return data[0].id;
 }
-function LotForm({ initial, onClose, onSave, isPepiniere }) {
+function LotForm({ initial, onClose, onSave, isPepiniere, nomsExistants }) {
   const { t } = useLang();
   const [nom, setNom]           = useState(initial?.nom || "");
   const [variete, setVariete]   = useState(initial?.variete || "");
@@ -754,7 +754,12 @@ function LotForm({ initial, onClose, onSave, isPepiniere }) {
   const [traitement, setTraitement] = useState(initial?.traitement || "");
   const [date, setDate]         = useState(initial?.date || "");
 
-  const valide = nom.trim() && stade.trim() && surface.trim();
+  const listeNoms = Array.isArray(nomsExistants) ? nomsExistants : [];
+  const nomActuel = (initial?.nom || "").trim().toLowerCase();
+  const nomSaisi  = nom.trim().toLowerCase();
+  const estDoublon = nomSaisi !== "" && nomSaisi !== nomActuel && listeNoms.some((n) => (n || "").trim().toLowerCase() === nomSaisi);
+
+  const valide = nom.trim() && stade.trim() && surface.trim() && !estDoublon;
 
   const submit = () => {
     if (!valide) return;
@@ -791,7 +796,14 @@ function LotForm({ initial, onClose, onSave, isPepiniere }) {
 
         <label style={fieldLabel}>{t("nom_parcelle")}</label>
         <input value={nom} onChange={(e) => setNom(e.target.value)}
-               placeholder={isPepiniere ? "ex. Germoir 8" : "ex. Parcelle 8"} style={inputStyle} autoFocus />
+               placeholder={isPepiniere ? "ex. Germoir 8" : "ex. Parcelle 8"}
+               style={{ ...inputStyle, border: estDoublon ? "1px solid #C24A3D" : "1px solid #E7E5DD" }}
+               autoFocus />
+        {estDoublon && (
+          <p className="text-[11px] mt-1" style={{ color: "#C24A3D" }}>
+            Ce nom est déjà utilisé
+          </p>
+        )}
 
         <label style={{ ...fieldLabel, display: "block", marginTop: 12 }}>{t("culture")}</label>
         <input value={variete} onChange={(e) => setVariete(e.target.value)}

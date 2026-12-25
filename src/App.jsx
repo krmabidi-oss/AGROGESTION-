@@ -2564,6 +2564,9 @@ function Messagerie({ nav }) {
   const [conv, setConv] = useState(null);
   const [reponse, setReponse] = useState("");
   const [enCours, setEnCours] = useState(false);
+  const [msgConfirmSuppr, setMsgConfirmSuppr] = useState(null); // id du message à confirmer
+  const [convConfirmSuppr, setConvConfirmSuppr] = useState(null); // annonce_id de la conv à confirmer
+  const [supprEnCours, setSupprEnCours] = useState(false);
 
   const charger = async () => {
     setChargement(true);
@@ -2617,6 +2620,8 @@ function Messagerie({ nav }) {
   const ouvrirConv = async (c) => {
     setConv(c);
     setReponse("");
+    setConvConfirmSuppr(null);
+    setMsgConfirmSuppr(null);
     // Marquer tous les messages de cette conversation comme lus
     const ids = c.items.map((m) => m.id).filter(Boolean);
     if (ids.length) {
@@ -2687,6 +2692,41 @@ function Messagerie({ nav }) {
     } finally { setEnCours(false); }
   };
 
+  const supprimerMessage = async (id) => {
+    if (supprEnCours) return;
+    setSupprEnCours(true);
+    try {
+      const { error } = await supabase.from("messages").delete().eq("id", id);
+      if (error) { alert("Erreur Supabase (suppr message) : " + error.message); return; }
+      const reste = messages.filter((m) => m.id !== id);
+      setMessages(reste);
+      if (conv) {
+        const items = reste.filter((m) => String(m.annonce_id) === String(conv.annonce_id));
+        if (items.length === 0) {
+          setConv(null);
+        } else {
+          setConv({ ...conv, items, dernier: items[items.length - 1] });
+        }
+      }
+      setMsgConfirmSuppr(null);
+    } catch (e) {
+      alert("Erreur Supabase (suppr message) : " + (e.message || e));
+    } finally { setSupprEnCours(false); }
+  };
+
+  const supprimerConversation = async (annonce_id) => {
+    if (supprEnCours) return;
+    setSupprEnCours(true);
+    try {
+      const { error } = await supabase.from("messages").delete().eq("annonce_id", annonce_id);
+      if (error) { alert("Erreur Supabase (suppr conversation) : " + error.message); return; }
+      setMessages((prev) => prev.filter((m) => String(m.annonce_id) !== String(annonce_id)));
+      setConvConfirmSuppr(null);
+    } catch (e) {
+      alert("Erreur Supabase (suppr conversation) : " + (e.message || e));
+    } finally { setSupprEnCours(false); }
+  };
+
   return (
     <div className="pb-24">
       <TopBar title={t("titre_messagerie")} onBack={() => (conv ? setConv(null) : nav("boutique"))} />
@@ -2699,32 +2739,64 @@ function Messagerie({ nav }) {
           <p className="px-4 py-10 text-[13px] text-center" style={{ color: "#8C8C82" }}>{t("aucun_message")}</p>
         )}
 
-        {!conv && !chargement && convs.map((c) => (
-          <button key={c.annonce_id} type="button" onClick={() => ouvrirConv(c)}
-            className="w-full text-left rounded-2xl p-4 mb-3 active:scale-[0.99] transition-transform"
-            style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex-1 min-w-0">
-                <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>
-                  {c.annonce?.titre || "Annonce supprimée"}
-                </p>
-                <p className="text-[11px] mt-0.5" style={{ color: "#8C8C82" }}>
-                  {c.items.length} message{c.items.length > 1 ? "s" : ""}
-                  {c.dernier?.expediteur_nom ? ` · ${c.dernier.expediteur_nom}` : ""}
-                </p>
-                <p className="text-[12px] mt-1 truncate" style={{ color: "#3D3D3A" }}>
-                  {c.dernier?.contenu || "—"}
-                </p>
-              </div>
-              {c.nonLus > 0 && (
-                <span className="text-[11px] px-2 py-0.5 rounded-full shrink-0"
-                  style={{ background: "#E8A33D", color: "#24261F", fontWeight: 700 }}>
-                  {c.nonLus}
-                </span>
+        {!conv && !chargement && convs.map((c) => {
+          const enConfirm = String(convConfirmSuppr) === String(c.annonce_id);
+          return (
+            <div key={c.annonce_id} className="rounded-2xl mb-3" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+              <button type="button" onClick={() => ouvrirConv(c)}
+                className="w-full text-left p-4 active:scale-[0.99] transition-transform">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>
+                      {c.annonce?.titre || "Annonce supprimée"}
+                    </p>
+                    <p className="text-[11px] mt-0.5" style={{ color: "#8C8C82" }}>
+                      {c.items.length} message{c.items.length > 1 ? "s" : ""}
+                      {c.dernier?.expediteur_nom ? ` · ${c.dernier.expediteur_nom}` : ""}
+                    </p>
+                    <p className="text-[12px] mt-1 truncate" style={{ color: "#3D3D3A" }}>
+                      {c.dernier?.contenu || "—"}
+                    </p>
+                  </div>
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    {c.nonLus > 0 && (
+                      <span className="text-[11px] px-2 py-0.5 rounded-full"
+                        style={{ background: "#E8A33D", color: "#24261F", fontWeight: 700 }}>
+                        {c.nonLus}
+                      </span>
+                    )}
+                    <span onClick={(e) => { e.stopPropagation(); setConvConfirmSuppr(String(c.annonce_id)); }}
+                      className="p-1.5 rounded-full active:bg-black/5 cursor-pointer" title="Supprimer la conversation">
+                      <X size={16} color="#C24A3D" />
+                    </span>
+                  </div>
+                </div>
+              </button>
+
+              {enConfirm && (
+                <div className="px-4 pb-4">
+                  <div className="rounded-xl p-3" style={{ background: "#FBE4E1" }}>
+                    <p className="text-[12px]" style={{ color: "#C24A3D", fontWeight: 600 }}>
+                      Supprimer tous les messages de cette conversation ?
+                    </p>
+                    <div className="flex gap-2 mt-2">
+                      <button type="button" onClick={() => supprimerConversation(c.annonce_id)} disabled={supprEnCours}
+                        className="flex-1 rounded-xl py-2"
+                        style={{ background: supprEnCours ? "#C9C9BE" : "#C24A3D" }}>
+                        <span className="text-[12px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{supprEnCours ? "..." : "Oui, supprimer"}</span>
+                      </button>
+                      <button type="button" onClick={() => setConvConfirmSuppr(null)} disabled={supprEnCours}
+                        className="flex-1 rounded-xl py-2"
+                        style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+                        <span className="text-[12px]" style={{ color: "#5C5C54", fontWeight: 600 }}>Non</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
               )}
             </div>
-          </button>
-        ))}
+          );
+        })}
 
         {conv && (
           <div className="pb-3">
@@ -2741,17 +2813,38 @@ function Messagerie({ nav }) {
             {conv.items.map((m) => {
               const vendeur = conv.annonce?.vendeur || "Vendeur";
               const deMoi = (m.expediteur_nom || "") === vendeur;
+              const enConfirmMsg = msgConfirmSuppr === m.id;
               return (
-                <div key={m.id} className="mb-2 flex" style={{ justifyContent: deMoi ? "flex-end" : "flex-start" }}>
-                  <div className="rounded-2xl px-3.5 py-2.5 max-w-[80%]"
-                    style={{ background: deMoi ? "#1F4A3D" : "#FFFFFF", border: deMoi ? "none" : "1px solid #E7E5DD" }}>
-                    <p className="text-[10px] mb-1" style={{ color: deMoi ? "#B9D3C4" : "#8C8C82", fontWeight: 600 }}>
-                      {m.expediteur_nom || "?"}
-                    </p>
-                    <p className="text-[13px]" style={{ color: deMoi ? "#FAFAF7" : "#24261F", whiteSpace: "pre-wrap" }}>
-                      {m.contenu}
-                    </p>
+                <div key={m.id} className="mb-2">
+                  <div className="flex items-center gap-1.5" style={{ justifyContent: deMoi ? "flex-end" : "flex-start" }}>
+                    <div className="rounded-2xl px-3.5 py-2.5 max-w-[76%]"
+                      style={{ background: deMoi ? "#1F4A3D" : "#FFFFFF", border: deMoi ? "none" : "1px solid #E7E5DD" }}>
+                      <p className="text-[10px] mb-1" style={{ color: deMoi ? "#B9D3C4" : "#8C8C82", fontWeight: 600 }}>
+                        {m.expediteur_nom || "?"}
+                      </p>
+                      <p className="text-[13px]" style={{ color: deMoi ? "#FAFAF7" : "#24261F", whiteSpace: "pre-wrap" }}>
+                        {m.contenu}
+                      </p>
+                    </div>
+                    <button type="button" onClick={() => setMsgConfirmSuppr(m.id)}
+                      className="p-1 rounded-full active:bg-black/5 shrink-0" title="Supprimer ce message">
+                      <X size={14} color="#C24A3D" />
+                    </button>
                   </div>
+                  {enConfirmMsg && (
+                    <div className="mt-1.5 flex gap-2" style={{ justifyContent: deMoi ? "flex-end" : "flex-start" }}>
+                      <button type="button" onClick={() => supprimerMessage(m.id)} disabled={supprEnCours}
+                        className="rounded-lg px-3 py-1.5"
+                        style={{ background: supprEnCours ? "#C9C9BE" : "#C24A3D" }}>
+                        <span className="text-[11px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{supprEnCours ? "..." : "Supprimer"}</span>
+                      </button>
+                      <button type="button" onClick={() => setMsgConfirmSuppr(null)} disabled={supprEnCours}
+                        className="rounded-lg px-3 py-1.5"
+                        style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+                        <span className="text-[11px]" style={{ color: "#5C5C54", fontWeight: 600 }}>Annuler</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               );
             })}

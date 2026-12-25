@@ -875,20 +875,17 @@ function Parcelles({ nav }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filiere]);
 
-  const ouvrirAjout = () => setFormFor("new");
-  const ouvrirModif = (unite) => { setDetailsFor(null); setFormFor(unite); };
-
-  const enregistrerForm = async (data) => {
+   const enregistrerForm = async (data) => {
     const explId = await getExploitationId();
     if (!explId) return;
     if (formFor === "new") {
-      const numero = unites.length + 1;
-      const nom = `${suffixeNouveau[filiere]} ${numero}`;
+      const nom = data.nom && data.nom.trim() ? data.nom.trim() : `${suffixeNouveau[filiere]} ${unites.length + 1}`;
+      const variete = data.variete && data.variete.trim() ? data.variete.trim() : "—";
       const { data: ins, error } = await supabase
         .from("unites")
         .insert({
           filiere, exploitation: explId, type: "production",
-          nom, variete: "—",
+          nom, variete,
           surface: data.surface, stade: data.stade,
           traitement: data.traitement, date: data.date,
           sante: 80,
@@ -899,6 +896,7 @@ function Parcelles({ nav }) {
     } else {
       const id = formFor.id;
       const { error } = await supabase.from("unites").update({
+        nom: data.nom, variete: data.variete,
         stade: data.stade, surface: data.surface,
         traitement: data.traitement, date: data.date,
       }).eq("id", id);
@@ -907,7 +905,6 @@ function Parcelles({ nav }) {
     }
     setFormFor(null);
   };
-
   const d = unites.find((x) => x.id === detailsFor);
   const uniteEnEdition = formFor === "new" ? null : (unites.find((x) => x.id === formFor?.id) || formFor);
 

@@ -1014,12 +1014,13 @@ function Parcelles({ nav }) {
           onDeleted={(id) => setUnites((prev) => prev.filter((x) => x.id !== id))}
           hideZone={true} />
       )}
-      {formFor && (
+          {formFor && (
         <LotForm
-          initial={formFor === "new" ? null : uniteEnEdition}
+          initial={formFor === "new" ? null : lotEnEdition}
           onClose={() => setFormFor(null)}
           onSave={enregistrerForm}
-          isPepiniere={false}
+          isPepiniere={true}
+          nomsExistants={lots.map((l) => l.nom)}
         />
       )}
     </div>

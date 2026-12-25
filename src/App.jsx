@@ -271,6 +271,8 @@ const T = {
   cat_vehicules: { fr: "Véhicules & transport", en: "Vehicles & transport", ln: "Milóto na komema", sw: "Magari na usafiri", kg: "Makalu ye ntwadulu", lu: "Makalu ne bukumbaji" },
   cat_autre: { fr: "Autre", en: "Other", ln: "Mosusu", sw: "Nyingine", kg: "Yankaka", lu: "Bikuabo" },
   vos_coordonnees: { fr: "Vos coordonnées", en: "Your contact details", ln: "Bansango na yo", sw: "Maelezo yako ya mawasiliano", kg: "Malongi na nge", lu: "Malu ebe" },
+     nom_parcelle: { fr: "Nom", en: "Name", ln: "Nkombo", sw: "Jina", kg: "Nkumbu", lu: "Dîna" },
+  culture: { fr: "Culture", en: "Crop", ln: "Mbuma", sw: "Zao", kg: "Mbuma", lu: "Bidimu" },
   nom_vendeur: { fr: "Votre nom", en: "Your name", ln: "Nkombo na yo", sw: "Jina lako", kg: "Nkumbu na nge", lu: "Dîna diebe" },
   telephone: { fr: "Téléphone", en: "Phone", ln: "Telefone", sw: "Simu", kg: "Telefone", lu: "Telefone" },
   ville: { fr: "Ville / Localité", en: "City / Location", ln: "Engumba", sw: "Mji / Eneo", kg: "Mbanza", lu: "Tshimenga" },

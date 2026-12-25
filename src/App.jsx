@@ -2185,12 +2185,15 @@ function Boutique({ nav }) {
   const [chargement, setChargement] = useState(true);
   const [filtre, setFiltre] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  const [annonceEnEdition, setAnnonceEnEdition] = useState(null);
   const [detail, setDetail] = useState(null);
   const [envoiMsg, setEnvoiMsg] = useState(false);
   const [nomExp, setNomExp] = useState("");
   const [contenu, setContenu] = useState("");
   const [enCours, setEnCours] = useState(false);
   const [confirme, setConfirme] = useState(false);
+  const [confirmSuppr, setConfirmSuppr] = useState(false);
+  const [supprEnCours, setSupprEnCours] = useState(false);
 
   useEffect(() => {
     let annule = false;
@@ -2231,40 +2234,71 @@ function Boutique({ nav }) {
 
   const publier = async (a) => {
     const explId = await getExploitationId();
+    if (a.id && annonceEnEdition) {
+      // ---- MODE ÉDITION ----
+      const { data, error } = await supabase
+        .from("annonces")
+        .update({
+          titre: a.titre, prix: a.prix, categorie: a.categorie,
+          description: a.description, vendeur: a.vendeur, telephone: a.telephone,
+          ville: a.ville, date_pub: a.date,
+          photos: a.photos || [], videos: a.videos || [],
+        })
+        .eq("id", a.id)
+        .select();
+      if (error) { alert("Erreur Supabase (modif annonce) : " + error.message); return; }
+      const upd = data && data[0];
+      if (upd) {
+        const maj = {
+          id: upd.id, titre: upd.titre || "", prix: upd.prix || "", categorie: upd.categorie || "",
+          description: upd.description || "", vendeur: upd.vendeur || "", telephone: upd.telephone || "",
+          ville: upd.ville || "", date: upd.date_pub || "",
+          photos: Array.isArray(upd.photos) ? upd.photos : [],
+          videos: Array.isArray(upd.videos) ? upd.videos : [],
+        };
+        setAnnonces((prev) => prev.map((x) => x.id === maj.id ? maj : x));
+        setDetail(maj);
+      }
+      setShowForm(false);
+      setAnnonceEnEdition(null);
+      return;
+    }
+    // ---- MODE AJOUT ----
     const { data, error } = await supabase
       .from("annonces")
       .insert({
         exploitation: explId,
-        titre: a.titre,
-        prix: a.prix,
-        categorie: a.categorie,
-        description: a.description,
-        vendeur: a.vendeur,
-        telephone: a.telephone,
-        ville: a.ville,
-        date_pub: a.date,
-        photos: a.photos || [],
-        videos: a.videos || [],
+        titre: a.titre, prix: a.prix, categorie: a.categorie,
+        description: a.description, vendeur: a.vendeur, telephone: a.telephone,
+        ville: a.ville, date_pub: a.date,
+        photos: a.photos || [], videos: a.videos || [],
       })
       .select();
     if (error) { alert("Erreur Supabase (ajout annonce) : " + error.message); return; }
     const ins = data && data[0];
     if (ins) {
       setAnnonces([{
-        id: ins.id,
-        titre: ins.titre || "",
-        prix: ins.prix || "",
-        categorie: ins.categorie || "",
-        description: ins.description || "",
-        vendeur: ins.vendeur || "",
-        telephone: ins.telephone || "",
-        ville: ins.ville || "",
-        date: ins.date_pub || "",
+        id: ins.id, titre: ins.titre || "", prix: ins.prix || "", categorie: ins.categorie || "",
+        description: ins.description || "", vendeur: ins.vendeur || "", telephone: ins.telephone || "",
+        ville: ins.ville || "", date: ins.date_pub || "",
         photos: Array.isArray(ins.photos) ? ins.photos : [],
         videos: Array.isArray(ins.videos) ? ins.videos : [],
       }, ...annonces]);
     }
     setShowForm(false);
+  };
+
+  const supprimer = async (id) => {
+    if (supprEnCours) return;
+    setSupprEnCours(true);
+    try {
+      const { error } = await supabase.from("annonces").delete().eq("id", id);
+      if (error) { alert("Erreur Supabase (suppr annonce) : " + error.message); return; }
+      setAnnonces((prev) => prev.filter((x) => x.id !== id));
+      fermerDetail();
+    } catch (e) {
+      alert("Erreur Supabase (suppr annonce) : " + (e.message || e));
+    } finally { setSupprEnCours(false); }
   };
 
   const filtrees = filtre ? annonces.filter((a) => a.categorie === filtre) : annonces;
@@ -2281,6 +2315,7 @@ function Boutique({ nav }) {
     setNomExp("");
     setContenu("");
     setConfirme(false);
+    setConfirmSuppr(false);
   };
 
   const envoyerMessage = async () => {
@@ -2300,10 +2335,7 @@ function Boutique({ nav }) {
         setConfirme(true);
         setNomExp("");
         setContenu("");
-        setTimeout(() => {
-          setEnvoiMsg(false);
-          setConfirme(false);
-        }, 1200);
+        setTimeout(() => { setEnvoiMsg(false); setConfirme(false); }, 1200);
       }
     } catch (e) {
       alert("Erreur Supabase (message) : " + (e.message || e));
@@ -2360,7 +2392,7 @@ function Boutique({ nav }) {
           </div>
         )}
 
-        <button onClick={() => setShowForm(true)} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: "#1F4A3D" }}>
+        <button onClick={() => { setAnnonceEnEdition(null); setShowForm(true); }} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: "#1F4A3D" }}>
           <Plus size={16} color="#FAFAF7" />
           <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("deposer_annonce")}</span>
         </button>
@@ -2381,10 +2413,39 @@ function Boutique({ nav }) {
                     {t(detail.categorie)} · {detail.ville || "—"} · {detail.date}
                   </p>
                 </div>
-                <button onClick={fermerDetail} className="p-1 rounded-full active:bg-black/5 shrink-0">
-                  <X size={20} color="#5C5C54" />
-                </button>
+                <div className="flex gap-1 shrink-0">
+                  <button type="button" onClick={() => { setAnnonceEnEdition(detail); fermerDetail(); setShowForm(true); }}
+                    className="p-1.5 rounded-full active:bg-black/5" title="Modifier">
+                    <Pencil size={17} color="#1F4A3D" />
+                  </button>
+                  <button type="button" onClick={() => setConfirmSuppr(true)}
+                    className="p-1.5 rounded-full active:bg-black/5" title="Supprimer">
+                    <X size={18} color="#C24A3D" />
+                  </button>
+                  <button type="button" onClick={fermerDetail}
+                    className="p-1.5 rounded-full active:bg-black/5" title="Fermer">
+                    <X size={20} color="#5C5C54" />
+                  </button>
+                </div>
               </div>
+
+              {confirmSuppr && (
+                <div className="rounded-xl p-3 mb-3" style={{ background: "#FBE4E1" }}>
+                  <p className="text-[12px]" style={{ color: "#C24A3D", fontWeight: 600 }}>Supprimer définitivement cette annonce ?</p>
+                  <div className="flex gap-2 mt-2">
+                    <button type="button" onClick={() => supprimer(detail.id)} disabled={supprEnCours}
+                      className="flex-1 rounded-xl py-2.5"
+                      style={{ background: supprEnCours ? "#C9C9BE" : "#C24A3D" }}>
+                      <span className="text-[13px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{supprEnCours ? "..." : "Oui, supprimer"}</span>
+                    </button>
+                    <button type="button" onClick={() => setConfirmSuppr(false)} disabled={supprEnCours}
+                      className="flex-1 rounded-xl py-2.5"
+                      style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+                      <span className="text-[13px]" style={{ color: "#5C5C54", fontWeight: 600 }}>Non</span>
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <p style={{ fontFamily: "'Fraunces', serif", fontSize: 24, fontWeight: 700, color: "#1F4A3D" }}>{detail.prix}</p>
 
@@ -2477,7 +2538,13 @@ function Boutique({ nav }) {
         );
       })()}
 
-      {showForm && <AnnonceForm onClose={() => setShowForm(false)} onSave={publier} />}
+      {showForm && (
+        <AnnonceForm
+          annonce={annonceEnEdition}
+          onClose={() => { setShowForm(false); setAnnonceEnEdition(null); }}
+          onSave={publier}
+        />
+      )}
     </div>
   );
 }

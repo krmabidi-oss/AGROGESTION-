@@ -874,7 +874,8 @@ function Parcelles({ nav }) {
     return () => { annule = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filiere]);
-
+   const ouvrirAjout = () => setFormFor("new");
+   const ouvrirModif = (unite) => { setDetailsFor(null); setFormFor(unite); };
    const enregistrerForm = async (data) => {
     const explId = await getExploitationId();
     if (!explId) return;

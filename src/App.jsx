@@ -894,11 +894,21 @@ function Parcelles({ nav }) {
   }, [filiere]);
    const ouvrirAjout = () => setFormFor("new");
    const ouvrirModif = (unite) => { setDetailsFor(null); setFormFor(unite); };
-   const enregistrerForm = async (data) => {
+    const enregistrerForm = async (data) => {
     const explId = await getExploitationId();
     if (!explId) return;
     if (formFor === "new") {
-      const nom = data.nom && data.nom.trim() ? data.nom.trim() : `${suffixeNouveau[filiere]} ${unites.length + 1}`;
+      // Générer un nom unique si le champ Nom est vide (sinon on prend le nom saisi)
+      let nom;
+      if (data.nom && data.nom.trim()) {
+        nom = data.nom.trim();
+      } else {
+        const prefixe = suffixeNouveau[filiere];
+        const pris = new Set(unites.map((u) => (u.nom || "").trim().toLowerCase()));
+        let n = 1;
+        while (pris.has(`${prefixe} ${n}`.toLowerCase())) n++;
+        nom = `${prefixe} ${n}`;
+      }
       const variete = data.variete && data.variete.trim() ? data.variete.trim() : "—";
       const { data: ins, error } = await supabase
         .from("unites")
@@ -924,7 +934,6 @@ function Parcelles({ nav }) {
     }
     setFormFor(null);
   };
-  const d = unites.find((x) => x.id === detailsFor);
   const uniteEnEdition = formFor === "new" ? null : (unites.find((x) => x.id === formFor?.id) || formFor);
 
   return (

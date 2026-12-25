@@ -2004,7 +2004,16 @@ function Phytosanitaire({ nav }) {
 }
 /* ---------------- BOUTIQUE ---------------- */
 const CATEGORIES_BOUTIQUE = ["cat_outils", "cat_animaux", "cat_recoltes", "cat_vehicules", "cat_autre"];
-
+async function uploadAnnonceMedia(file, kind) {
+  const ext = (file.name.split(".").pop() || (kind === "video" ? "mp4" : "jpg")).toLowerCase();
+  const chemin = `annonce_${kind}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error } = await supabase.storage
+    .from("annonces_medias")
+    .upload(chemin, file, { upsert: true });
+  if (error) throw error;
+  const { data } = supabase.storage.from("annonces_medias").getPublicUrl(chemin);
+  return data.publicUrl;
+}
 function AnnonceForm({ onClose, onSave }) {
   const { t } = useLang();
   const [titre, setTitre] = useState("");

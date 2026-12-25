@@ -2344,7 +2344,12 @@ function Boutique({ nav }) {
 
   return (
     <div className="pb-24 relative min-h-full">
-      <TopBar title={t("titre_boutique")} onBack={() => nav("dashboard")} />
+          <div className="flex items-center justify-between pr-5">
+        <TopBar title={t("titre_boutique")} onBack={() => nav("dashboard")} />
+        <button type="button" onClick={() => nav("messagerie")} className="p-2 rounded-full active:bg-black/5 relative" title={t("ma_messagerie")}>
+          <FileText size={20} color="#1F4A3D" />
+        </button>
+      </div>
       <div className="px-5">
         <div className="flex gap-2 mb-4 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
           <button onClick={() => setFiltre(null)} className="px-3 py-1.5 rounded-full shrink-0" style={{ background: !filtre ? "#1F4A3D" : "#FFFFFF", border: "1px solid #E7E5DD" }}>

@@ -1021,7 +1021,7 @@ function Parcelles({ nav }) {
           onClose={() => setFormFor(null)}
           onSave={enregistrerForm}
           isPepiniere={true}
-          nomsExistants={lots.map((l) => l.nom)}
+           nomsExistants={unites.map((u) => u.nom)}
         />
       )}
     </div>

@@ -934,6 +934,7 @@ function Parcelles({ nav }) {
     }
     setFormFor(null);
   };
+  const d = unites.find((x) => x.id === detailsFor);
   const uniteEnEdition = formFor === "new" ? null : (unites.find((x) => x.id === formFor?.id) || formFor);
 
   return (

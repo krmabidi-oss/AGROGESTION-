@@ -431,7 +431,7 @@ function AuthProvider({ children }) {
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-  }
+}
 /* ---------------------------------------------
    PALETTE — épurée, agri-tech
    bg        #FAFAF7  (blanc cassé)
@@ -4260,17 +4260,16 @@ function App() {
 
   const Screen = screens[screen] || screens.dashboard;
 
-    return (
-    <AuthProvider>
-      <LangContext.Provider value={{ lang, setLang, t }}>
-        <FiliereContext.Provider value={{ filiere, setFiliere, config }}>
-          <div className="min-h-screen" style={{ background: "#FAFAF7", fontFamily: "Inter, sans-serif" }}>
-            <Screen />
-          </div>
-        </FiliereContext.Provider>
-      </LangContext.Provider>
-    </AuthProvider>
+  return (
+    <LangContext.Provider value={{ lang, setLang, t }}>
+      <FiliereContext.Provider value={{ filiere, setFiliere, config }}>
+        <div className="min-h-screen" style={{ background: "#FAFAF7", fontFamily: "Inter, sans-serif" }}>
+          <Screen />
+        </div>
+      </FiliereContext.Provider>
+    </LangContext.Provider>
   );
+}
 // ============ BLOC EQUIPE (Phase 1 — persistance Supabase) ============
 
 function EquipeForm({ membre, onSave, onClose }) {

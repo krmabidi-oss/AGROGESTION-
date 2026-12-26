@@ -2129,12 +2129,52 @@ function Phytosanitaire({ nav }) {
 }
 /* ---------------- BOUTIQUE ---------------- */
 const CATEGORIES_BOUTIQUE = ["cat_outils", "cat_animaux", "cat_recoltes", "cat_vehicules", "cat_autre"];
+async function compresserImage(file) {
+  // Ne s'applique qu'aux images ; sinon on renvoie le fichier tel quel
+  if (!file || !file.type || !file.type.startsWith("image/")) return file;
+  // Si l'image est déjà petite (< 500 Ko), on ne la retouche pas
+  if (file.size < 500 * 1024) return file;
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      try {
+        const MAX = 1600;
+        let { width, height } = img;
+        if (width > MAX || height > MAX) {
+          const ratio = Math.min(MAX / width, MAX / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob((blob) => {
+          URL.revokeObjectURL(url);
+          if (!blob) { resolve(file); return; }
+          const nom = (file.name || "photo").replace(/\.[^.]+$/, "") + ".jpg";
+          const compresse = new File([blob], nom, { type: "image/jpeg" });
+          resolve(compresse);
+        }, "image/jpeg", 0.85);
+      } catch (e) {
+        URL.revokeObjectURL(url);
+        resolve(file);
+      }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+    img.src = url;
+  });
+}
+
 async function uploadAnnonceMedia(file, kind) {
-  const ext = (file.name.split(".").pop() || (kind === "video" ? "mp4" : "jpg")).toLowerCase();
+  const fichierFinal = kind === "photo" ? await compresserImage(file) : file;
+  const ext = (fichierFinal.name.split(".").pop() || (kind === "video" ? "mp4" : "jpg")).toLowerCase();
   const chemin = `annonce_${kind}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const { error } = await supabase.storage
     .from("annonces_medias")
-    .upload(chemin, file, { upsert: true });
+    .upload(chemin, fichierFinal, { upsert: true, contentType: fichierFinal.type || undefined });
   if (error) throw error;
   const { data } = supabase.storage.from("annonces_medias").getPublicUrl(chemin);
   return data.publicUrl;

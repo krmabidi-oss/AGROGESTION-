@@ -625,53 +625,79 @@ function SanteBar({ value }) {
 function Dashboard({ nav, statut }) {
   const { t } = useLang();
   const { filiere, config } = useFiliere();
-  const [stats, setStats] = useState({ surface: 0, recolteMois: 0, equipePresent: 0, equipeTotal: 0 });
+  const [stats, setStats] = useState({ surface: 0, recolteMois: 0, recoltePrec: 0, nbUnites: 0, equipePresent: 0, equipeTotal: 0 });
   const [charge, setCharge] = useState(true);
 
   useEffect(() => {
     let annule = false;
     (async () => {
-      const explId = await getExploitationId();
-      if (!explId || annule) { setCharge(false); return; }
-      const [uRes, sRes, eRes] = await Promise.all([
-        supabase.from("unites").select("surface").eq("exploitation", explId).eq("filiere", filiere),
-        supabase.from("sorties").select("qte, date_sortie").eq("filiere", filiere),
-        supabase.from("equipe").select("present").eq("exploitation", explId),
-      ]);
+      try {
+        const explId = await getExploitationId();
+        if (!explId || annule) { setCharge(false); return; }
+        const [uRes, sRes, eRes] = await Promise.all([
+          supabase.from("unites").select("surface").eq("exploitation", explId).eq("filiere", filiere),
+          supabase.from("sorties").select("qte, date_sortie").eq("filiere", filiere),
+          supabase.from("equipe").select("present").eq("exploitation", explId),
+        ]);
 
-      // Surface : somme des valeurs en ha (les "800 plants" / "120 m²" → 0 pour l'instant)
-      const surface = (uRes.data || []).reduce((acc, u) => {
-        const m = String(u.surface || "").match(/([\d.,]+)\s*ha/i);
-        if (!m) return acc;
-        const val = parseFloat(m[1].replace(",", "."));
-        return acc + (isNaN(val) ? 0 : val);
-      }, 0);
+        // Surface en ha (parsing tolérant, autres unités → 0 pour l'instant)
+        const listeU = (uRes.data || []);
+        const surface = listeU.reduce((acc, u) => {
+          const m = String(u.surface || "").match(/([\d.,]+)\s*ha/i);
+          if (!m) return acc;
+          const val = parseFloat(m[1].replace(",", "."));
+          return acc + (isNaN(val) ? 0 : val);
+        }, 0);
 
-      // Récolte du mois : somme des qte dont date_sortie est dans le mois courant
-      // Les dates sont stockées au format "18 août" (jour + mois en français), on filtre par nom du mois + année non fiable → on prend tout ce qui matche le mois courant en français
-      const moisActuel = new Date().toLocaleDateString("fr-FR", { month: "long" }).toLowerCase();
-      const recolteMois = (sRes.data || []).reduce((acc, s) => {
-        const dateStr = String(s.date_sortie || "").toLowerCase();
-        if (!dateStr.includes(moisActuel.slice(0, 4))) return acc; // tolère "août" / "aout"
-        const m = String(s.qte || "").match(/([\d.,]+)/);
-        if (!m) return acc;
-        const val = parseFloat(m[1].replace(",", "."));
-        return acc + (isNaN(val) ? 0 : val);
-      }, 0);
+        // Récolte par mois : on regroupe les sorties par nom de mois (fr)
+        const nomMois = (src) => src ? String(src).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") : "";
+        const moisCourant = nomMois(new Date().toLocaleDateString("fr-FR", { month: "long" })).slice(0, 4);
+        const d = new Date();
+        d.setMonth(d.getMonth() - 1);
+        const moisPrec = nomMois(d.toLocaleDateString("fr-FR", { month: "long" })).slice(0, 4);
 
-      // Équipe : présents / total
-      const eq = eRes.data || [];
-      const equipePresent = eq.filter((e) => e.present).length;
-      const equipeTotal = eq.length;
+        const sommeParMois = (moisCle) => (sRes.data || []).reduce((acc, s) => {
+          const ds = nomMois(s.date_sortie);
+          if (!ds.includes(moisCle)) return acc;
+          const m = String(s.qte || "").match(/([\d.,]+)/);
+          if (!m) return acc;
+          const val = parseFloat(m[1].replace(",", "."));
+          return acc + (isNaN(val) ? 0 : val);
+        }, 0);
 
-      if (!annule) {
-        setStats({ surface: +surface.toFixed(1), recolteMois: Math.round(recolteMois), equipePresent, equipeTotal });
-        setCharge(false);
+        const recolteMois = sommeParMois(moisCourant);
+        const recoltePrec = sommeParMois(moisPrec);
+
+        // Équipe
+        const eq = eRes.data || [];
+        const equipePresent = eq.filter((e) => e.present).length;
+        const equipeTotal = eq.length;
+
+        if (!annule) {
+          setStats({
+            surface: +surface.toFixed(1),
+            recolteMois: Math.round(recolteMois || 0),
+            recoltePrec: Math.round(recoltePrec || 0),
+            nbUnites: listeU.length,
+            equipePresent,
+            equipeTotal,
+          });
+          setCharge(false);
+        }
+      } catch (e) {
+        if (!annule) setCharge(false);
       }
     })();
     return () => { annule = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filiere]);
+
+  // Calcul du % de variation (null si non calculable)
+  const variation = stats.recoltePrec > 0
+    ? Math.round(((stats.recolteMois - stats.recoltePrec) / stats.recoltePrec) * 100)
+    : null;
+  const variationTxt = variation === null ? null : `${variation >= 0 ? "+" : ""}${variation}%`;
+  const variationColor = variation === null ? "#1F4A3D" : (variation >= 0 ? "#1F4A3D" : "#C24A3D");
 
   return (
     <div className="pb-24">
@@ -713,12 +739,13 @@ function Dashboard({ nav, statut }) {
           <StatCard
             label={t("stat_surface")}
             value={charge ? "…" : `${stats.surface} ha`}
-            sub={`${config.unites.length} ${t(config.unitesKey).toLowerCase()}`}
+            sub={charge ? "" : `${stats.nbUnites} ${t(config.unitesKey).toLowerCase()}`}
           />
           <StatCard
             label={t("stat_recolte_mois")}
             value={charge ? "…" : `${stats.recolteMois} kg`}
-            sub="+18%"
+            sub={variationTxt || ""}
+            accent={variationColor}
           />
         </div>
         <div className="flex gap-3 mb-6">

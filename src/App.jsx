@@ -4260,16 +4260,17 @@ function App() {
 
   const Screen = screens[screen] || screens.dashboard;
 
-  return (
-    <LangContext.Provider value={{ lang, setLang, t }}>
-      <FiliereContext.Provider value={{ filiere, setFiliere, config }}>
-        <div className="min-h-screen" style={{ background: "#FAFAF7", fontFamily: "Inter, sans-serif" }}>
-          <Screen />
-        </div>
-      </FiliereContext.Provider>
-    </LangContext.Provider>
+    return (
+    <AuthProvider>
+      <LangContext.Provider value={{ lang, setLang, t }}>
+        <FiliereContext.Provider value={{ filiere, setFiliere, config }}>
+          <div className="min-h-screen" style={{ background: "#FAFAF7", fontFamily: "Inter, sans-serif" }}>
+            <Screen />
+          </div>
+        </FiliereContext.Provider>
+      </LangContext.Provider>
+    </AuthProvider>
   );
-}
 // ============ BLOC EQUIPE (Phase 1 — persistance Supabase) ============
 
 function EquipeForm({ membre, onSave, onClose }) {

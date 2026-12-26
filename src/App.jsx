@@ -624,7 +624,55 @@ function SanteBar({ value }) {
 /* ---------------- DASHBOARD ---------------- */
 function Dashboard({ nav, statut }) {
   const { t } = useLang();
-  const { config } = useFiliere();
+  const { filiere, config } = useFiliere();
+  const [stats, setStats] = useState({ surface: 0, recolteMois: 0, equipePresent: 0, equipeTotal: 0 });
+  const [charge, setCharge] = useState(true);
+
+  useEffect(() => {
+    let annule = false;
+    (async () => {
+      const explId = await getExploitationId();
+      if (!explId || annule) { setCharge(false); return; }
+      const [uRes, sRes, eRes] = await Promise.all([
+        supabase.from("unites").select("surface").eq("exploitation", explId).eq("filiere", filiere),
+        supabase.from("sorties").select("qte, date_sortie").eq("filiere", filiere),
+        supabase.from("equipe").select("present").eq("exploitation", explId),
+      ]);
+
+      // Surface : somme des valeurs en ha (les "800 plants" / "120 m²" → 0 pour l'instant)
+      const surface = (uRes.data || []).reduce((acc, u) => {
+        const m = String(u.surface || "").match(/([\d.,]+)\s*ha/i);
+        if (!m) return acc;
+        const val = parseFloat(m[1].replace(",", "."));
+        return acc + (isNaN(val) ? 0 : val);
+      }, 0);
+
+      // Récolte du mois : somme des qte dont date_sortie est dans le mois courant
+      // Les dates sont stockées au format "18 août" (jour + mois en français), on filtre par nom du mois + année non fiable → on prend tout ce qui matche le mois courant en français
+      const moisActuel = new Date().toLocaleDateString("fr-FR", { month: "long" }).toLowerCase();
+      const recolteMois = (sRes.data || []).reduce((acc, s) => {
+        const dateStr = String(s.date_sortie || "").toLowerCase();
+        if (!dateStr.includes(moisActuel.slice(0, 4))) return acc; // tolère "août" / "aout"
+        const m = String(s.qte || "").match(/([\d.,]+)/);
+        if (!m) return acc;
+        const val = parseFloat(m[1].replace(",", "."));
+        return acc + (isNaN(val) ? 0 : val);
+      }, 0);
+
+      // Équipe : présents / total
+      const eq = eRes.data || [];
+      const equipePresent = eq.filter((e) => e.present).length;
+      const equipeTotal = eq.length;
+
+      if (!annule) {
+        setStats({ surface: +surface.toFixed(1), recolteMois: Math.round(recolteMois), equipePresent, equipeTotal });
+        setCharge(false);
+      }
+    })();
+    return () => { annule = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filiere]);
+
   return (
     <div className="pb-24">
       <div className="flex items-center justify-between px-5 pt-6 pb-4">
@@ -662,11 +710,23 @@ function Dashboard({ nav, statut }) {
         <FiliereSelector />
 
         <div className="flex gap-3 mb-3">
-          <StatCard label={t("stat_surface")} value="8.8 ha" sub={`${config.unites.length} ${t(config.unitesKey).toLowerCase()}`} />
-          <StatCard label={t("stat_recolte_mois")} value="1225 kg" sub="+18%" />
+          <StatCard
+            label={t("stat_surface")}
+            value={charge ? "…" : `${stats.surface} ha`}
+            sub={`${config.unites.length} ${t(config.unitesKey).toLowerCase()}`}
+          />
+          <StatCard
+            label={t("stat_recolte_mois")}
+            value={charge ? "…" : `${stats.recolteMois} kg`}
+            sub="+18%"
+          />
         </div>
         <div className="flex gap-3 mb-6">
-          <StatCard label={t("stat_equipe")} value="4/5" sub={t("stat_presents")} />
+          <StatCard
+            label={t("stat_equipe")}
+            value={charge ? "…" : `${stats.equipePresent}/${stats.equipeTotal}`}
+            sub={t("stat_presents")}
+          />
           <StatCard label={t("stat_pluie")} value="70%" sub={t("demain")} accent="#1F4A3D" />
         </div>
 
@@ -732,7 +792,6 @@ function Dashboard({ nav, statut }) {
     </div>
   );
 }
-
 /* ---------------- PARCELLES — CONNECTÉ SUPABASE (PHASE 1) ---------------- */
 async function getExploitationId() {
   // Récupère la première exploitation (phase 1 : exploitation unique de démo)

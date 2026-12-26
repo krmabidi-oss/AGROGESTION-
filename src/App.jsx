@@ -497,6 +497,57 @@ function AuthProvider({ children }) {
     return () => { annule = true; };
   }, [user]);
 
+  // Bloc 4/8 — auto-création exploitation + profil à la première connexion
+  const creationEnCours = useRef(false);
+  useEffect(() => {
+    if (!user || profil || creationEnCours.current) return;
+    let annule = false;
+    creationEnCours.current = true;
+    (async () => {
+      try {
+        // 1) l'utilisateur a-t-il déjà un profil ? (sécurité anti-doublon)
+        const { data: deja, error: errLire } = await supabase
+          .from("profils")
+          .select("id, email, nom, role, exploitation")
+          .eq("id", user.id)
+          .limit(1);
+        if (errLire) throw errLire;
+        if (deja && deja.length > 0) {
+          if (!annule) setProfil(deja[0]);
+          return;
+        }
+
+        // 2) créer l'exploitation
+        const { data: expl, error: errExpl } = await supabase
+          .from("exploitations")
+          .insert({ nom: `Exploitation de ${user.email || "moi"}` })
+          .select("id");
+        if (errExpl) throw errExpl;
+        const explId = expl && expl[0] ? expl[0].id : null;
+
+        // 3) créer le profil lié
+        const { data: prof, error: errProf } = await supabase
+          .from("profils")
+          .insert({
+            id: user.id,
+            email: user.email || null,
+            nom: (user.user_metadata && user.user_metadata.nom) || (user.email ? user.email.split("@")[0] : ""),
+            role: "proprietaire",
+            exploitation: explId,
+          })
+          .select("id, email, nom, role, exploitation");
+        if (errProf) throw errProf;
+
+        if (!annule && prof && prof[0]) setProfil(prof[0]);
+      } catch (e) {
+        // On ne bloque pas l'app : on log l'erreur mais l'utilisateur reste connecté
+        console.error("Bloc 4/8 — création profil/exploitation :", e);
+      } finally {
+        creationEnCours.current = false;
+      }
+    })();
+    return () => { annule = true; };
+  }, [user, profil]);
   const signOut = async () => {
     await supabase.auth.signOut();
     setUser(null);

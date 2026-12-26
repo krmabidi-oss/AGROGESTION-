@@ -4336,7 +4336,7 @@ function App() {
     boutique: () => <Boutique nav={setScreen} />,
          messagerie: () => <Messagerie nav={setScreen} />,
   };
-    return (
+      return (
     <AuthProvider>
       <LangContext.Provider value={{ lang, setLang, t }}>
         <FiliereContext.Provider value={{ filiere, setFiliere, config }}>

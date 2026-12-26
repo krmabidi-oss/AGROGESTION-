@@ -1304,11 +1304,20 @@ function Pepiniere({ nav }) {
 
   const ouvrirAjout = () => setFormFor("new");
   const ouvrirModif = (unite) => { setDetailsFor(null); setFormFor(unite); };
-  const enregistrerForm = async (data) => {
+    const enregistrerForm = async (data) => {
     const explId = await getExploitationId();
     if (!explId) return;
     if (formFor === "new") {
-      const nom = data.nom && data.nom.trim() ? data.nom.trim() : `Germoir ${lots.length + 1}`;
+      // Générer un nom unique si le champ Nom est vide
+      let nom;
+      if (data.nom && data.nom.trim()) {
+        nom = data.nom.trim();
+      } else {
+        const pris = new Set(lots.map((l) => (l.nom || "").trim().toLowerCase()));
+        let n = 1;
+        while (pris.has(`Germoir ${n}`.toLowerCase())) n++;
+        nom = `Germoir ${n}`;
+      }
       const variete = data.variete && data.variete.trim() ? data.variete.trim() : "—";
       const { data: ins, error } = await supabase
         .from("unites")

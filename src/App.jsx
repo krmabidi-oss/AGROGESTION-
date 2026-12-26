@@ -4311,6 +4311,14 @@ function FiliereSelector() {
 }
 
 /* ---------------- APPLICATION PRINCIPALE ---------------- */
+function AppGate({ Screen }) {
+  const { user, chargement } = useAuth();
+  return (
+    <div className="min-h-screen" style={{ background: "#FAFAF7", fontFamily: "Inter, sans-serif" }}>
+      {!chargement && !user ? <Auth /> : <Screen />}
+    </div>
+  );
+}
 function App() {
   const [lang, setLang] = useState(detectLangue());
   const [filiere, setFiliere] = useState("agriculture");

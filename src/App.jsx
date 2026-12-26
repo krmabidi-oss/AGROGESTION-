@@ -4353,7 +4353,7 @@ function App() {
 
   const Screen = screens[screen] || screens.dashboard;
 
-    return (
+   return (
     <AuthProvider>
       <LangContext.Provider value={{ lang, setLang, t }}>
         <FiliereContext.Provider value={{ filiere, setFiliere, config }}>

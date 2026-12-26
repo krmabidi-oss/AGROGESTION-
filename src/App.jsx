@@ -1406,12 +1406,13 @@ function Pepiniere({ nav }) {
           onDeleted={(id) => setLots((prev) => prev.filter((x) => x.id !== id))}
           hideZone={true} />
       )}
-      {formFor && (
+          {formFor && (
         <LotForm
           initial={formFor === "new" ? null : lotEnEdition}
           onClose={() => setFormFor(null)}
           onSave={enregistrerForm}
           isPepiniere={true}
+          nomsExistants={lots.map((l) => l.nom)}
         />
       )}
     </div>

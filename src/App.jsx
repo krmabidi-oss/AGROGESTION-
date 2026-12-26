@@ -3307,7 +3307,8 @@ function Recoltes({ nav }) {
         ({ data, error } = await supabase
           .from("sorties")
           .select("id, lot, date_sortie, qte, qualite, note")
-                  .eq("filiere", filiere)); 
+                   .eq("filiere", filiere)
+                   .eq("exploitation", explId));
      
         if (error) { setChargement(false); alert("Erreur Supabase (relecture sorties) : " + error.message); return; }
       }

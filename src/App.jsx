@@ -371,7 +371,67 @@ function detectLangue() {
 
 const LangContext = createContext({ lang: "fr", setLang: () => {}, t: (k) => k });
 function useLang() { return useContext(LangContext); }
+/* ---------------- AUTHENTIFICATION ---------------- */
+const AuthContext = createContext({
+  user: null, profil: null, role: null, exploitation: null,
+  chargement: true, signOut: async () => {},
+});
+function useAuth() { return useContext(AuthContext); }
 
+function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [profil, setProfil] = useState(null);
+  const [chargement, setChargement] = useState(true);
+
+  useEffect(() => {
+    let annule = false;
+    (async () => {
+      const { data } = await supabase.auth.getSession();
+      const session = data?.session || null;
+      if (!annule) setUser(session?.user || null);
+      setChargement(false);
+    })();
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user || null);
+    });
+    return () => { annule = true; sub?.subscription?.unsubscribe?.(); };
+  }, []);
+
+  // Charge le profil quand l'utilisateur change
+  useEffect(() => {
+    let annule = false;
+    (async () => {
+      if (!user) { if (!annule) setProfil(null); return; }
+      const { data, error } = await supabase
+        .from("profils")
+        .select("id, email, nom, role, exploitation")
+        .eq("id", user.id)
+        .limit(1);
+      if (!annule) {
+        if (error || !data || data.length === 0) setProfil(null);
+        else setProfil(data[0]);
+      }
+    })();
+    return () => { annule = true; };
+  }, [user]);
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    setUser(null);
+    setProfil(null);
+  };
+
+  const value = {
+    user,
+    profil,
+    role: profil?.role || null,
+    exploitation: profil?.exploitation || null,
+    chargement,
+    signOut,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
 /* ---------------------------------------------
    PALETTE — épurée, agri-tech
    bg        #FAFAF7  (blanc cassé)

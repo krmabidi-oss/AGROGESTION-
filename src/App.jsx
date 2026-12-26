@@ -4353,7 +4353,15 @@ function App() {
 
   const Screen = screens[screen] || screens.dashboard;
 
-    
+      return (
+    <AuthProvider>
+      <LangContext.Provider value={{ lang, setLang, t }}>
+        <FiliereContext.Provider value={{ filiere, setFiliere, config }}>
+          <AppGate Screen={Screen} />
+        </FiliereContext.Provider>
+      </LangContext.Provider>
+    </AuthProvider>
+  );
 // ============ BLOC EQUIPE (Phase 1 — persistance Supabase) ============
 
 function EquipeForm({ membre, onSave, onClose }) {

@@ -377,7 +377,91 @@ const AuthContext = createContext({
   chargement: true, signOut: async () => {},
 });
 function useAuth() { return useContext(AuthContext); }
+function Auth() {
+  const { t } = useLang();
+  const [mode, setMode] = useState("login"); // "login" | "signup"
+  const [email, setEmail] = useState("");
+  const [mdp, setMdp] = useState("");
+  const [erreur, setErreur] = useState("");
+  const [enCours, setEnCours] = useState(false);
 
+  const inputStyle = {
+    width: "100%", marginTop: 6, padding: "11px 12px", borderRadius: 12,
+    border: "1px solid #E7E5DD", background: "#FAFAF7", fontSize: 14, color: "#24261F",
+  };
+
+  const valider = async () => {
+    if (enCours) return;
+    setErreur("");
+    if (!email.trim() || !mdp.trim()) { setErreur("Email et mot de passe obligatoires"); return; }
+    setEnCours(true);
+    try {
+      const res = mode === "signup"
+        ? await supabase.auth.signUp({ email: email.trim(), password: mdp })
+        : await supabase.auth.signInWithPassword({ email: email.trim(), password: mdp });
+      if (res.error) {
+        setErreur(res.error.message);
+      } else if (mode === "signup" && res.data && !res.data.session) {
+        setErreur("Compte créé. Vérifie ton email pour confirmer (ou désactive la confirmation).");
+      }
+    } catch (e) {
+      setErreur(e.message || "Erreur inconnue");
+    } finally { setEnCours(false); }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-5"
+      style={{ background: "#FAFAF7", fontFamily: "Inter, sans-serif" }}>
+      <div className="rounded-2xl p-6 w-full" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", maxWidth: 360 }}>
+        <div className="flex items-center gap-3 mb-5">
+          <div className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: "#24261F" }}>
+            <span className="text-[14px] font-bold" style={{ color: "#FAFAF7", fontFamily: "'Fraunces', serif" }}>A</span>
+          </div>
+          <h1 className="text-[20px]" style={{ fontFamily: "'Fraunces', serif", color: "#24261F", fontWeight: 600 }}>
+            {t("app_name")}
+          </h1>
+        </div>
+
+        <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 17, fontWeight: 600, color: "#24261F" }}>
+          {mode === "signup" ? "Créer un compte" : "Se connecter"}
+        </h2>
+
+        <label style={{ fontSize: 11, fontWeight: 600, color: "#5C5C54", letterSpacing: "0.04em", textTransform: "uppercase", display: "block", marginTop: 12 }}>
+          Email
+        </label>
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+          placeholder="ex. toi@exemple.com" style={inputStyle} autoComplete="email" />
+
+        <label style={{ fontSize: 11, fontWeight: 600, color: "#5C5C54", letterSpacing: "0.04em", textTransform: "uppercase", display: "block", marginTop: 12 }}>
+          Mot de passe
+        </label>
+        <input type="password" value={mdp} onChange={(e) => setMdp(e.target.value)}
+          placeholder="6 caractères min." style={inputStyle}
+          autoComplete={mode === "signup" ? "new-password" : "current-password"} />
+
+        {erreur && (
+          <p className="text-[11px] mt-2" style={{ color: "#C24A3D" }}>{erreur}</p>
+        )}
+
+        <button type="button" onClick={valider} disabled={enCours}
+          className="w-full rounded-2xl py-3.5 mt-4"
+          style={{ background: enCours ? "#C9C9BE" : "#1F4A3D" }}>
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>
+            {enCours ? "..." : (mode === "signup" ? "Créer mon compte" : "Se connecter")}
+          </span>
+        </button>
+
+        <button type="button" onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setErreur(""); }}
+          className="w-full rounded-2xl py-2.5 mt-2"
+          style={{ background: "transparent" }}>
+          <span className="text-[12px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>
+            {mode === "signup" ? "J'ai déjà un compte — Se connecter" : "Pas de compte ? Créer un compte"}
+          </span>
+        </button>
+      </div>
+    </div>
+  );
+}
 function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [profil, setProfil] = useState(null);
@@ -426,67 +510,7 @@ function AuthProvider({ children }) {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
-/* ---------------- AUTHENTIFICATION ---------------- */
-const AuthContext = createContext({
-  user: null, profil: null, role: null, exploitation: null,
-  chargement: true, signOut: async () => {},
-});
-function useAuth() { return useContext(AuthContext); }
 
-function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [profil, setProfil] = useState(null);
-  const [chargement, setChargement] = useState(true);
-
-  useEffect(() => {
-    let annule = false;
-    (async () => {
-      const { data } = await supabase.auth.getSession();
-      const session = data?.session || null;
-      if (!annule) setUser(session?.user || null);
-      setChargement(false);
-    })();
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user || null);
-    });
-    return () => { annule = true; sub?.subscription?.unsubscribe?.(); };
-  }, []);
-
-  // Charge le profil quand l'utilisateur change
-  useEffect(() => {
-    let annule = false;
-    (async () => {
-      if (!user) { if (!annule) setProfil(null); return; }
-      const { data, error } = await supabase
-        .from("profils")
-        .select("id, email, nom, role, exploitation")
-        .eq("id", user.id)
-        .limit(1);
-      if (!annule) {
-        if (error || !data || data.length === 0) setProfil(null);
-        else setProfil(data[0]);
-      }
-    })();
-    return () => { annule = true; };
-  }, [user]);
-
-  const signOut = async () => {
-    await supabase.auth.signOut();
-    setUser(null);
-    setProfil(null);
-  };
-
-  const value = {
-    user,
-    profil,
-    role: profil?.role || null,
-    exploitation: profil?.exploitation || null,
-    chargement,
-    signOut,
-  };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
 /* ---------------------------------------------
    PALETTE — épurée, agri-tech
    bg        #FAFAF7  (blanc cassé)

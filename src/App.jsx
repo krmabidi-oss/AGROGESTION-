@@ -4336,7 +4336,7 @@ function App() {
     boutique: () => <Boutique nav={setScreen} />,
          messagerie: () => <Messagerie nav={setScreen} />,
   };
-
+  const { user, chargement: authChargement } = useAuth();
   const Screen = screens[screen] || screens.dashboard;
 
   return (

@@ -1025,44 +1025,35 @@ function Dashboard({ nav, statut }) {
 }
 /* ---------------- PARCELLES — CONNECTÉ SUPABASE (PHASE 1) ---------------- */
 async function getExploitationId() {
-  // Récupère la première exploitation (phase 1 : exploitation unique de démo)
-  let { data, error } = await supabase.from("exploitations").select("id").limit(1);
-  if (error) { alert("Erreur Supabase (exploitations) : " + error.message); return null; }
-  if (!data || data.length === 0) {
-    const ins = await supabase.from("exploitations").insert({ nom: "Exploitation de Mabidi" }).select("id");
-    if (ins.error) { alert("Erreur Supabase (création exploitation) : " + ins.error.message); return null; }
-    data = ins.data;
+  // Bloc 4b/8 — lit l'exploitation de l'utilisateur connecté via son profil.
+  // Ne crée plus d'exploitation : la création est faite à l'inscription (bloc 4/8).
+  try {
+    const { data: authData } = await supabase.auth.getUser();
+    const user = authData?.user || null;
+    if (!user) {
+      console.error("getExploitationId : aucun utilisateur connecté.");
+      return null;
+    }
+    const { data, error } = await supabase
+      .from("profils")
+      .select("exploitation")
+      .eq("id", user.id)
+      .limit(1);
+    if (error) {
+      alert("Erreur Supabase (profil exploitation) : " + error.message);
+      return null;
+    }
+    const expl = data && data[0] ? data[0].exploitation : null;
+    if (!expl) {
+      console.error("getExploitationId : profil sans exploitation. Reconnecte-toi pour que le profil soit recréé.");
+      return null;
+    }
+    return expl;
+  } catch (e) {
+    console.error("getExploitationId : erreur inattendue :", e);
+    return null;
   }
-  return data[0].id;
 }
-function LotForm({ initial, onClose, onSave, isPepiniere, nomsExistants }) {
-  const { t } = useLang();
-  const [nom, setNom]           = useState(initial?.nom || "");
-  const [variete, setVariete]   = useState(initial?.variete || "");
-  const [stade, setStade]       = useState(initial?.stade || "");
-  const [surface, setSurface]   = useState(initial?.surface || "");
-  const [traitement, setTraitement] = useState(initial?.traitement || "");
-  const [date, setDate]         = useState(initial?.date || "");
-
-  const listeNoms = Array.isArray(nomsExistants) ? nomsExistants : [];
-  const nomActuel = (initial?.nom || "").trim().toLowerCase();
-  const nomSaisi  = nom.trim().toLowerCase();
-  const estDoublon = nomSaisi !== "" && nomSaisi !== nomActuel && listeNoms.some((n) => (n || "").trim().toLowerCase() === nomSaisi);
-
-  const valide = nom.trim() && stade.trim() && surface.trim() && !estDoublon;
-
-  const submit = () => {
-    if (!valide) return;
-    onSave({
-      ...(initial || {}),
-      nom: nom.trim(),
-      variete: variete.trim(),
-      stade: stade.trim(),
-      surface: surface.trim(),
-      traitement: traitement.trim(),
-      date: date.trim(),
-    });
-  };
 
   const fieldLabel = { fontSize: 11, fontWeight: 600, color: "#5C5C54",
     letterSpacing: "0.04em", textTransform: "uppercase" };

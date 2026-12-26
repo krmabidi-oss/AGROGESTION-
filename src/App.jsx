@@ -371,6 +371,19 @@ function detectLangue() {
 
 const LangContext = createContext({ lang: "fr", setLang: () => {}, t: (k) => k });
 function useLang() { return useContext(LangContext); }
+/* ---------------- AUTH MINIMALE (test) ---------------- */
+const AuthContext = createContext({ user: null, chargement: false, signOut: async () => {} });
+function useAuth() { return useContext(AuthContext); }
+
+function AuthTest() {
+  const { t } = useLang();
+  return (
+    <div style={{ padding: 40, textAlign: "center" }}>
+      <h1>{t("app_name")}</h1>
+      <p>Écran de connexion (test)</p>
+    </div>
+  );
+}
 /* ---------------- AUTHENTIFICATION ---------------- */
 const AuthContext = createContext({
   user: null, profil: null, role: null, exploitation: null,

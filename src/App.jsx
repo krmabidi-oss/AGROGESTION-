@@ -431,7 +431,7 @@ function AuthProvider({ children }) {
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
+  }
 /* ---------------------------------------------
    PALETTE — épurée, agri-tech
    bg        #FAFAF7  (blanc cassé)

@@ -4311,14 +4311,6 @@ function FiliereSelector() {
 }
 
 /* ---------------- APPLICATION PRINCIPALE ---------------- */
-function AppGate({ Screen }) {
-  const { user, chargement } = useAuth();
-  return (
-    <div className="min-h-screen" style={{ background: "#FAFAF7", fontFamily: "Inter, sans-serif" }}>
-      {!chargement && !user ? <Auth /> : <Screen />}
-    </div>
-  );
-}
 function App() {
   const [lang, setLang] = useState(detectLangue());
   const [filiere, setFiliere] = useState("agriculture");
@@ -4344,7 +4336,7 @@ function App() {
     boutique: () => <Boutique nav={setScreen} />,
          messagerie: () => <Messagerie nav={setScreen} />,
   };
-      return (
+    return (
     <AuthProvider>
       <LangContext.Provider value={{ lang, setLang, t }}>
         <FiliereContext.Provider value={{ filiere, setFiliere, config }}>

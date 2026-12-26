@@ -4336,7 +4336,15 @@ function App() {
     boutique: () => <Boutique nav={setScreen} />,
          messagerie: () => <Messagerie nav={setScreen} />,
   };
-  const { user, chargement: authChargement } = useAuth();
+    return (
+    <AuthProvider>
+      <LangContext.Provider value={{ lang, setLang, t }}>
+        <FiliereContext.Provider value={{ filiere, setFiliere, config }}>
+          <AppGate Screen={Screen} />
+        </FiliereContext.Provider>
+      </LangContext.Provider>
+    </AuthProvider>
+  );
   const Screen = screens[screen] || screens.dashboard;
 
   return (

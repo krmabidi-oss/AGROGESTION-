@@ -4306,7 +4306,7 @@ function Abonnement({ nav, statut, setStatut }) {
         <TopBar title={t("compte")} onBack={() => nav("dashboard")} />
         <div className="px-5">
           {BlocMonCompte}
-          <div className="rounded-2xl p-5 mb-4" style={{ background: "#1F4A3D" }}>
+      
           <div className="rounded-2xl p-5 mb-4" style={{ background: "#1F4A3D" }}>
             <CheckCircle2 size={28} color="#E8A33D" />
             <p className="text-[18px] mt-3" style={{ fontFamily: "'Fraunces', serif", color: "#FAFAF7", fontWeight: 600 }}>{t("statut_proprietaire_actif")}</p>

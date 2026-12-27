@@ -4315,6 +4315,7 @@ function Abonnement({ nav, statut, setStatut }) {
     <div className="pb-24">
       <TopBar title={t("compte")} onBack={() => nav("dashboard")} />
       <div className="px-5">
+         {BlocMonCompte}
         {!statut.actif ? (
           <div className="rounded-2xl p-4 mb-5" style={{ background: "#FBEEDD" }}>
             <p className="text-[13px]" style={{ color: "#B8792A", fontWeight: 600 }}>{t("essai_expire")}</p>

@@ -384,6 +384,7 @@ function Auth() {
   const [email, setEmail] = useState("");
   const [mdp, setMdp] = useState("");
   const [erreur, setErreur] = useState("");
+     const [codeInv, setCodeInv] = useState("");
   const [enCours, setEnCours] = useState(false);
 
   const inputStyle = {

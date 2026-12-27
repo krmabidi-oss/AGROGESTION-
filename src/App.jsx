@@ -4676,14 +4676,25 @@ function Invitations({ nav }) {
     } finally { setGeneration(false); }
   };
 
-  const copier = async (code) => {
+   const copier = async (code) => {
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(code);
+      } else {
+        // Fallback : crée un champ temporaire et sélectionne le texte
+        const el = document.createElement("textarea");
+        el.value = code;
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand("copy");
+        document.body.removeChild(el);
       }
       setCopie(code);
       setTimeout(() => setCopie((c) => (c === code ? null : c)), 1500);
-    } catch { /* clipboard indisponible : on affiche quand même le code */ }
+    } catch (e) {
+      // En dernier recours : affiche le code en alert pour copie manuelle
+      try { window.prompt("Copiez le code :", code); } catch { /* rien */ }
+    }
   };
 
   const nonUtilises = codes.filter((c) => !c.utilise);

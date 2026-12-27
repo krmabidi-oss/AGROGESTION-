@@ -4244,7 +4244,56 @@ function Rapports({ nav }) {
 /* ---------------- ABONNEMENT ---------------- */
 function Abonnement({ nav, statut, setStatut }) {
   const { t } = useLang();
+  const { user, profil, role, signOut } = useAuth();
   const [offre, setOffre] = useState("annuel");
+  const [deconnexion, setDeconnexion] = useState(false);
+
+  // Bloc 6/8 — bloc "Mon compte" réutilisable, affiché en haut de l'écran Compte
+  const BlocMonCompte = (
+    <div className="rounded-2xl p-4 mb-5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+      <p className="text-[11px] uppercase tracking-wider mb-2" style={{ color: "#1F4A3D", fontWeight: 600, letterSpacing: "0.06em" }}>
+        Mon compte
+      </p>
+      <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>
+        {profil?.nom || user?.email || "—"}
+      </p>
+      <p className="text-[12px] mt-0.5" style={{ color: "#5C5C54" }}>
+        {user?.email || "—"}
+      </p>
+      <p className="text-[11px] mt-2 px-2 py-0.5 rounded-full inline-block"
+         style={{ background: role === "ouvrier" ? "#FBEEDD" : "#EAF2EA",
+                  color: role === "ouvrier" ? "#B8792A" : "#1F4A3D",
+                  fontWeight: 600 }}>
+        {role === "ouvrier" ? "Ouvrier" : role === "proprietaire" ? "Propriétaire" : (role || "—")}
+      </p>
+
+      {!deconnexion ? (
+        <button type="button" onClick={() => setDeconnexion(true)}
+          className="w-full rounded-xl py-2.5 mt-4 flex items-center justify-center gap-2"
+          style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+          <span className="text-[13px]" style={{ color: "#C24A3D", fontWeight: 600 }}>Se déconnecter</span>
+        </button>
+      ) : (
+        <div className="mt-4 rounded-xl p-3" style={{ background: "#FBE4E1" }}>
+          <p className="text-[12px]" style={{ color: "#C24A3D", fontWeight: 600 }}>
+            Confirmer la déconnexion ?
+          </p>
+          <div className="flex gap-2 mt-2">
+            <button type="button" onClick={async () => { setDeconnexion(false); await signOut(); }}
+              className="flex-1 rounded-xl py-2"
+              style={{ background: "#C24A3D" }}>
+              <span className="text-[13px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>Oui, me déconnecter</span>
+            </button>
+            <button type="button" onClick={() => setDeconnexion(false)}
+              className="flex-1 rounded-xl py-2"
+              style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+              <span className="text-[13px]" style={{ color: "#5C5C54", fontWeight: 600 }}>Non</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 
   if (statut.proprietaire) {
     return (

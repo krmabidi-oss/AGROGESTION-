@@ -396,6 +396,11 @@ function Auth() {
     if (enCours) return;
     setErreur("");
     if (!email.trim() || !mdp.trim()) { setErreur("Email et mot de passe obligatoires"); return; }
+        if (mode === "signup") {
+      const c = codeInv.trim().toUpperCase();
+      if (c) sessionStorage.setItem("code_invitation", c);
+      else sessionStorage.removeItem("code_invitation");
+    }
     setEnCours(true);
     try {
       const res = mode === "signup"

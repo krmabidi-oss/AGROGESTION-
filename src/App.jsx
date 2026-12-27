@@ -4421,8 +4421,8 @@ function App() {
     boutique: () => <Boutique nav={setScreen} />,
          messagerie: () => <Messagerie nav={setScreen} />,
   };
-
-  const Screen = screens[screen] || screens.dashboard;
+  const ecranChoisi = screens[ecranEffectif] || screens.dashboard;
+  const Screen = role === "ouvrier" ? screens.taches : ecranChoisi;
 
     return (
     <AuthProvider>

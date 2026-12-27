@@ -4798,6 +4798,13 @@ function Equipe({ nav }) {
               <div className="flex gap-3 mb-5">
           <StatCard label="Présents" value={`${membres.filter(m => m.present).length}/${membres.length}`} sub="Aujourd'hui" />
           <StatCard label="Responsables" value={String(responsables)} sub="Avec rôle" />
+                       {ouvrirInvits && (
+        <div className="fixed inset-0 z-50" style={{ background: "rgba(36,38,31,0.55)" }} onClick={() => setOuvrirInvits(false)}>
+          <div className="absolute inset-0 overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <Invitations nav={(s) => { setOuvrirInvits(false); nav(s); }} />
+          </div>
+        </div>
+      )}
         </div>
 
                 <button type="button" onClick={() => nav("taches")}

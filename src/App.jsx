@@ -4393,10 +4393,14 @@ function FiliereSelector() {
 
 /* ---------------- APPLICATION PRINCIPALE ---------------- */
 function App() {
+  const { role } = useAuth();
   const [lang, setLang] = useState(detectLangue());
   const [filiere, setFiliere] = useState("agriculture");
   const [screen, setScreen] = useState("dashboard");
   const [statut, setStatut] = useState({ actif: true, plan: null, proprietaire: false, expire: false, joursRestants: 7 });
+
+  // Bloc 5/8 — un ouvrier n'accède qu'à l'écran Tâches. Toute autre tentative est redirigée.
+  const ecranEffectif = role === "ouvrier" ? "taches" : screen;
 
   const config = FILIERES_CONFIG[filiere];
   const t = (key) => tr(key, lang);

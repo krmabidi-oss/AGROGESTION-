@@ -4693,6 +4693,18 @@ function Invitations({ nav }) {
     <div className="pb-24">
             <TopBar title="Invitations" onBack={() => { if (nav) nav("employes"); else window.history.back(); }} />
       <div className="px-5">
+                 {typeof window !== "undefined" && (
+          <button
+            type="button"
+            onClick={() => { if (nav) nav("employes"); }}
+            className="w-full rounded-xl py-2 mb-4 flex items-center justify-center gap-2"
+            style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}
+          >
+            <span className="text-[13px]" style={{ color: "#5C5C54", fontWeight: 600 }}>
+              ← Retour à l'équipe
+            </span>
+          </button>
+        )}
         <p className="text-[12px] mb-4" style={{ color: "#5C5C54" }}>
           Générez un code, transmettez-le à un ouvrier. Il l'utilisera depuis l'écran de connexion pour rejoindre votre exploitation.
         </p>

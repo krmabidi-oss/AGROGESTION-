@@ -4250,19 +4250,6 @@ function Abonnement({ nav, statut, setStatut }) {
 
   // Bloc 6/8 — bloc "Mon compte" réutilisable, affiché en haut de l'écran Compte
   const BlocMonCompte = (
-     
-     if (statut.proprietaire) {
-    return (
-      <div className="pb-24">
-        <TopBar title={t("compte")} onBack={() => nav("dashboard")} />
-        <div className="px-5">
-             if (statut.proprietaire) {
-    return (
-      <div className="pb-24">
-        <TopBar title={t("compte")} onBack={() => nav("dashboard")} />
-        <div className="px-5">
-          {BlocMonCompte}
-          <div className="rounded-2xl p-5 mb-4" style={{ background: "#1F4A3D" }}>
     <div className="rounded-2xl p-4 mb-5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
       <p className="text-[11px] uppercase tracking-wider mb-2" style={{ color: "#1F4A3D", fontWeight: 600, letterSpacing: "0.06em" }}>
         Mon compte
@@ -4313,9 +4300,8 @@ function Abonnement({ nav, statut, setStatut }) {
       <div className="pb-24">
         <TopBar title={t("compte")} onBack={() => nav("dashboard")} />
         <div className="px-5">
-          {BlocMonCompte}
           <div className="rounded-2xl p-5 mb-4" style={{ background: "#1F4A3D" }}>
-          <CheckCircle2 size={28} color="#E8A33D" />
+            <CheckCircle2 size={28} color="#E8A33D" />
             <p className="text-[18px] mt-3" style={{ fontFamily: "'Fraunces', serif", color: "#FAFAF7", fontWeight: 600 }}>{t("statut_proprietaire_actif")}</p>
             <p className="text-[12px] mt-1" style={{ color: "#B9D3C4" }}>{t("proprietaire_note")}</p>
           </div>

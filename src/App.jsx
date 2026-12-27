@@ -4421,6 +4421,14 @@ function App() {
     boutique: () => <Boutique nav={setScreen} />,
          messagerie: () => <Messagerie nav={setScreen} />,
   };
+     // Bloc 5/8 — verrou défensif : pour un ouvrier, tout écran autre que Tâches est inaccessible.
+  const ecransOuvrierAutorises = new Set(["taches"]);
+  const _screensFiltres = Object.fromEntries(
+    Object.entries(screens).map(([k, v]) => [
+      k,
+      role === "ouvrier" && !ecransOuvrierAutorises.has(k) ? () => null : v,
+    ])
+  );
   const ecranChoisi = screens[ecranEffectif] || screens.dashboard;
   const Screen = role === "ouvrier" ? screens.taches : ecranChoisi;
 

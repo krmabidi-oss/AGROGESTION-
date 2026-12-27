@@ -514,8 +514,7 @@ function AuthProvider({ children }) {
     })();
     return () => { annule = true; };
   }, [user]);
-
-  // Bloc 4/8 — auto-création exploitation + profil à la première connexion
+  // Bloc 4/8 + 8/8 — auto-création exploitation + profil, optionnellement lié à une invitation
   const creationEnCours = useRef(false);
   useEffect(() => {
     if (!user || profil || creationEnCours.current) return;
@@ -532,34 +531,71 @@ function AuthProvider({ children }) {
         if (errLire) throw errLire;
         if (deja && deja.length > 0) {
           if (!annule) setProfil(deja[0]);
+          // Nettoyage au cas où un code aurait été laissé par un signup précédent
+          sessionStorage.removeItem("code_invitation");
           return;
         }
 
-        // 2) créer l'exploitation
-        const { data: expl, error: errExpl } = await supabase
-          .from("exploitations")
-          .insert({ nom: `Exploitation de ${user.email || "moi"}` })
-          .select("id");
-        if (errExpl) throw errExpl;
-        const explId = expl && expl[0] ? expl[0].id : null;
+        // 2) Bloc 8/8 — tentative via code d'invitation si fourni au signup
+        let explIdFinal = null;
+        let roleFinal = "proprietaire";
+        let codeUtilise = null;
 
-        // 3) créer le profil lié
+        const code = (sessionStorage.getItem("code_invitation") || "").trim().toUpperCase();
+        sessionStorage.removeItem("code_invitation");
+
+        if (code) {
+          const { data: inv, error: errInv } = await supabase
+            .from("invitations")
+            .select("id, exploitation, role, utilise")
+            .eq("code", code)
+            .limit(1);
+          if (!errInv && inv && inv[0] && !inv[0].utilise) {
+            explIdFinal = inv[0].exploitation;
+            roleFinal = inv[0].role || "ouvrier";
+            codeUtilise = inv[0].id;
+          } else {
+            console.warn("Bloc 8/8 — code d'invitation introuvable ou déjà utilisé :", code);
+          }
+        }
+
+        // 3) Si pas de code valide, créer une exploitation personnelle (comportement bloc 4/8)
+        if (explIdFinal === null) {
+          const { data: expl, error: errExpl } = await supabase
+            .from("exploitations")
+            .insert({ nom: `Exploitation de ${user.email || "moi"}` })
+            .select("id");
+          if (errExpl) throw errExpl;
+          explIdFinal = expl && expl[0] ? expl[0].id : null;
+          roleFinal = "proprietaire";
+        }
+
+        // 4) créer le profil lié
         const { data: prof, error: errProf } = await supabase
           .from("profils")
           .insert({
             id: user.id,
             email: user.email || null,
             nom: (user.user_metadata && user.user_metadata.nom) || (user.email ? user.email.split("@")[0] : ""),
-            role: "proprietaire",
-            exploitation: explId,
+            role: roleFinal,
+            exploitation: explIdFinal,
           })
           .select("id, email, nom, role, exploitation");
         if (errProf) throw errProf;
 
+        // 5) marquer le code comme utilisé
+        if (codeUtilise) {
+          const { error: errMaj } = await supabase
+            .from("invitations")
+            .update({ utilise: true })
+            .eq("id", codeUtilise);
+          if (errMaj) console.error("Bloc 8/8 — marquage code utilisé :", errMaj);
+        }
+
         if (!annule && prof && prof[0]) setProfil(prof[0]);
       } catch (e) {
         // On ne bloque pas l'app : on log l'erreur mais l'utilisateur reste connecté
-        console.error("Bloc 4/8 — création profil/exploitation :", e);
+        console.error("Bloc 4/8 + 8/8 — création profil/exploitation :", e);
       } finally {
         creationEnCours.current = false;
       }

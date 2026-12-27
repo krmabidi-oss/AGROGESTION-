@@ -4691,7 +4691,7 @@ function Invitations({ nav }) {
 
   return (
     <div className="pb-24">
-      <TopBar title="Invitations" onBack={() => nav("employes")} />
+            <TopBar title="Invitations" onBack={() => { if (nav) nav("employes"); else window.history.back(); }} />
       <div className="px-5">
         <p className="text-[12px] mb-4" style={{ color: "#5C5C54" }}>
           Générez un code, transmettez-le à un ouvrier. Il l'utilisera depuis l'écran de connexion pour rejoindre votre exploitation.

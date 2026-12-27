@@ -4735,7 +4735,7 @@ function Equipe({ nav }) {
   const [membreEdite, setMembreEdite] = useState(null);
   const [fiche, setFiche] = useState(null);
   const [confirmSuppr, setConfirmSuppr] = useState(false);
-
+  const [ouvrirInvits, setOuvrirInvits] = useState(false);
   const charger = async () => {
     setChargement(true);
     try {

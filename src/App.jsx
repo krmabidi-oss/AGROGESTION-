@@ -4832,7 +4832,12 @@ function Equipe({ nav }) {
           <Users size={18} color="#FAFAF7" />
           <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>Ajouter un membre</span>
         </button>
-
+                <button type="button" onClick={() => setOuvrirInvits(true)}
+          className="w-full rounded-2xl p-4 mb-4 flex items-center justify-center gap-2"
+          style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+          <UserCircle size={18} color="#1F4A3D" />
+          <span className="text-[14px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>Inviter un ouvrier</span>
+        </button>
         {chargement ? (
           <p className="text-[13px] text-center py-8" style={{ color: "#8C8C82" }}>Chargement...</p>
         ) : membres.length === 0 ? (

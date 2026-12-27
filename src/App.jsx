@@ -4558,6 +4558,175 @@ function EquipeForm({ membre, onSave, onClose }) {
     </div>
   );
 }
+/* ---------------- INVITATIONS (Bloc 7/8) ---------------- */
+function Invitations({ nav }) {
+  const { t } = useLang();
+  const [codes, setCodes] = useState([]);
+  const [chargement, setChargement] = useState(true);
+  const [generation, setGeneration] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const [copie, setCopie] = useState(null);
+
+  const charger = async () => {
+    setChargement(true);
+    try {
+      const explId = await getExploitationId();
+      if (!explId) { setCodes([]); setChargement(false); return; }
+      const { data, error } = await supabase
+        .from("invitations")
+        .select("id, code, exploitation, role, utilise, email_invite, created_at")
+        .eq("exploitation", explId)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      setCodes(data || []);
+    } catch (e) {
+      setErreur(e.message || String(e));
+    } finally { setChargement(false); }
+  };
+
+  useEffect(() => { charger(); }, []);
+
+  const genererCode = () => {
+    const alpha = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let s = "";
+    for (let i = 0; i < 6; i++) s += alpha[Math.floor(Math.random() * alpha.length)];
+    return s;
+  };
+
+  const inviter = async () => {
+    if (generation) return;
+    setGeneration(true);
+    setErreur("");
+    try {
+      const explId = await getExploitationId();
+      if (!explId) { setErreur("Exploitation introuvable."); return; }
+      let code = genererCode();
+      // On s'assure que le code n'est pas déjà pris (rare mais bon à prendre)
+      for (let essai = 0; essai < 5; essai++) {
+        const { data: exist } = await supabase
+          .from("invitations")
+          .select("id")
+          .eq("code", code)
+          .limit(1);
+        if (!exist || exist.length === 0) break;
+        code = genererCode();
+      }
+      const { data, error } = await supabase
+        .from("invitations")
+        .insert({ code, exploitation: explId, role: "ouvrier", utilise: false })
+        .select("id, code, exploitation, role, utilise, email_invite, created_at");
+      if (error) throw error;
+      if (data && data[0]) setCodes((prev) => [data[0], ...prev]);
+    } catch (e) {
+      setErreur(e.message || String(e));
+    } finally { setGeneration(false); }
+  };
+
+  const copier = async (code) => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(code);
+      }
+      setCopie(code);
+      setTimeout(() => setCopie((c) => (c === code ? null : c)), 1500);
+    } catch { /* clipboard indisponible : on affiche quand même le code */ }
+  };
+
+  const nonUtilises = codes.filter((c) => !c.utilise);
+  const utilises = codes.filter((c) => c.utilise);
+
+  return (
+    <div className="pb-24">
+      <TopBar title="Invitations" onBack={() => nav("employes")} />
+      <div className="px-5">
+        <p className="text-[12px] mb-4" style={{ color: "#5C5C54" }}>
+          Générez un code, transmettez-le à un ouvrier. Il l'utilisera depuis l'écran de connexion pour rejoindre votre exploitation.
+        </p>
+
+        <button
+          type="button"
+          onClick={inviter}
+          disabled={generation}
+          className="w-full rounded-2xl py-3.5 mb-4 flex items-center justify-center gap-2"
+          style={{ background: generation ? "#C9C9BE" : "#1F4A3D" }}
+        >
+          <Plus size={16} color="#FAFAF7" />
+          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>
+            {generation ? "Génération..." : "Générer un code d'invitation"}
+          </span>
+        </button>
+
+        {erreur && (
+          <div className="rounded-xl p-3 mb-4" style={{ background: "#FBE4E1" }}>
+            <p className="text-[12px]" style={{ color: "#C24A3D", fontWeight: 600 }}>{erreur}</p>
+          </div>
+        )}
+
+        {chargement ? (
+          <p className="text-[13px] text-center py-6" style={{ color: "#8C8C82" }}>Chargement...</p>
+        ) : (
+          <>
+            <p className="text-[13px] uppercase tracking-wider mb-3" style={{ color: "#24261F", fontWeight: 600, letterSpacing: "0.05em" }}>
+              Codes actifs ({nonUtilises.length})
+            </p>
+            <div className="rounded-2xl overflow-hidden mb-5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+              {nonUtilises.length === 0 && (
+                <p className="px-4 py-5 text-[13px] text-center" style={{ color: "#8C8C82" }}>
+                  Aucun code actif pour le moment.
+                </p>
+              )}
+              {nonUtilises.map((c, i) => (
+                <div key={c.id} className="px-4 py-3.5 flex items-center justify-between"
+                  style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
+                  <div>
+                    <p className="text-[16px]" style={{ fontFamily: "'Fraunces', serif", color: "#24261F", fontWeight: 700, letterSpacing: "0.08em" }}>
+                      {c.code}
+                    </p>
+                    <p className="text-[11px] mt-0.5" style={{ color: "#8C8C82" }}>
+                      {c.role} · créé le {c.created_at ? new Date(c.created_at).toLocaleDateString("fr-FR") : "—"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copier(c.code)}
+                    className="rounded-xl px-3 py-2"
+                    style={{ background: copie === c.code ? "#EAF2EA" : "#FAFAF7", border: "1px solid #E7E5DD" }}
+                  >
+                    <span className="text-[12px]" style={{ color: copie === c.code ? "#1F4A3D" : "#1F4A3D", fontWeight: 600 }}>
+                      {copie === c.code ? "Copié ✓" : "Copier"}
+                    </span>
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {utilises.length > 0 && (
+              <>
+                <p className="text-[13px] uppercase tracking-wider mb-3" style={{ color: "#24261F", fontWeight: 600, letterSpacing: "0.05em" }}>
+                  Codes utilisés ({utilises.length})
+                </p>
+                <div className="rounded-2xl overflow-hidden mb-5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+                  {utilises.map((c, i) => (
+                    <div key={c.id} className="px-4 py-3 flex items-center justify-between"
+                      style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
+                      <p className="text-[14px]" style={{ color: "#8C8C82", textDecoration: "line-through", fontWeight: 600 }}>
+                        {c.code}
+                      </p>
+                      <span className="text-[11px] px-2 py-0.5 rounded-full"
+                        style={{ background: "#EDEBE4", color: "#5C5C54", fontWeight: 600 }}>
+                        utilisé
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
 function Equipe({ nav }) {
   const { t } = useLang();
   const [membres, setMembres] = useState([]);

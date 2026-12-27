@@ -443,6 +443,18 @@ function Auth() {
           Mot de passe
         </label>
         <input type="password" value={mdp} onChange={(e) => setMdp(e.target.value)}
+                   {mode === "signup" && (
+          <>
+            <label style={{ fontSize: 11, fontWeight: 600, color: "#5C5C54", letterSpacing: "0.04em", textTransform: "uppercase", display: "block", marginTop: 12 }}>
+              Code d'invitation (facultatif)
+            </label>
+            <input value={codeInv}
+              onChange={(e) => setCodeInv(e.target.value.toUpperCase())}
+              placeholder="ex. ABC12K"
+              style={inputStyle}
+              autoComplete="off" />
+          </>
+        )}
           placeholder="6 caractères min." style={inputStyle}
           autoComplete={mode === "signup" ? "new-password" : "current-password"} />
 

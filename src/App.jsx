@@ -2901,8 +2901,7 @@ function Boutique({ nav }) {
                   <div className="flex gap-2 flex-wrap">
                     {ph.map((url, pi) => {
                       const src = typeof url === "string" ? url : null;
-                      return src ? (
-                                            return src ? (
+                     return src ? (
                         <button
                           key={pi}
                           type="button"

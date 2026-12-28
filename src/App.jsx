@@ -4552,7 +4552,13 @@ function App() {
     <AuthProvider>
       <LangContext.Provider value={{ lang, setLang, t }}>
         <FiliereContext.Provider value={{ filiere, setFiliere, config }}>
-          <AppGate Screen={Screen} />
+                  {_enAttenteProfil ? (
+            <div className="min-h-screen flex items-center justify-center" style={{ background: "#FAFAF7" }}>
+              <p className="text-[13px]" style={{ color: "#8C8C82" }}>Chargement...</p>
+            </div>
+          ) : (
+            <AppGate Screen={Screen} />
+          )}
         </FiliereContext.Provider>
       </LangContext.Provider>
     </AuthProvider>

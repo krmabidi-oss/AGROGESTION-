@@ -2894,6 +2894,7 @@ function Boutique({ nav }) {
               {detail.description && (
                 <p className="text-[13px] mt-3 leading-relaxed" style={{ color: "#3D3D3A" }}>{detail.description}</p>
               )}
+
               {ph.length > 0 && (
                 <>
                   <p className="text-[11px] uppercase tracking-wider mt-4 mb-2" style={{ color: "#8C8C82", fontWeight: 600, letterSpacing: "0.05em" }}>{t("photos_annonce")}</p>
@@ -2901,15 +2902,7 @@ function Boutique({ nav }) {
                     {ph.map((url, pi) => {
                       const src = typeof url === "string" ? url : null;
                       return src ? (
-                        <button
-                          key={pi}
-                          type="button"
-                          onClick={() => setMediaZoom({ type: "photo", src })}
-                          className="active:scale-95 transition-transform"
-                          style={{ background: "transparent", border: "none", padding: 0, cursor: "pointer" }}
-                        >
-                          <img src={src} alt="" className="w-16 h-16 rounded-lg" style={{ objectFit: "cover", border: "1px solid #E7E5DD" }} />
-                        </button>
+                        <img key={pi} src={src} alt="" className="w-16 h-16 rounded-lg" style={{ objectFit: "cover", border: "1px solid #E7E5DD" }} />
                       ) : (
                         <div key={pi} className="w-16 h-16 rounded-lg flex items-center justify-center" style={{ background: "#EAF2EA" }}>
                           <Camera size={18} color="#1F4A3D" />
@@ -2920,22 +2913,14 @@ function Boutique({ nav }) {
                 </>
               )}
 
-                          {vi.length > 0 && (
+              {vi.length > 0 && (
                 <>
                   <p className="text-[11px] uppercase tracking-wider mt-4 mb-2" style={{ color: "#8C8C82", fontWeight: 600, letterSpacing: "0.05em" }}>{t("videos")}</p>
                   <div className="flex gap-2 flex-wrap">
                     {vi.map((url, vi2) => {
                       const src = typeof url === "string" ? url : null;
                       return src ? (
-                        <button
-                          key={vi2}
-                          type="button"
-                          onClick={() => setMediaZoom({ type: "video", src })}
-                          className="active:scale-95 transition-transform"
-                          style={{ background: "transparent", border: "none", padding: 0, cursor: "pointer" }}
-                        >
-                          <video src={src} className="w-24 h-24 rounded-lg" style={{ objectFit: "cover", border: "1px solid #E7E5DD", background: "#000", pointerEvents: "none" }} />
-                        </button>
+                        <video key={vi2} src={src} controls className="w-24 h-24 rounded-lg" style={{ objectFit: "cover", border: "1px solid #E7E5DD", background: "#000" }} />
                       ) : (
                         <div key={vi2} className="w-24 h-24 rounded-lg flex items-center justify-center" style={{ background: "#24261F" }}>
                           <Video size={20} color="#FAFAF7" />
@@ -2945,6 +2930,7 @@ function Boutique({ nav }) {
                   </div>
                 </>
               )}
+
               <div className="rounded-xl p-3 mt-4" style={{ background: "#FAFAF7" }}>
                 <p className="text-[12px]" style={{ color: "#8C8C82" }}>{t("publie_par")}</p>
                 <p className="text-[13px]" style={{ color: "#24261F", fontWeight: 600 }}>{detail.vendeur || "—"}</p>

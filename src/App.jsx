@@ -396,27 +396,20 @@ function Auth() {
     setErreur("");
     if (!email.trim() || !mdp.trim()) { setErreur("Email et mot de passe obligatoires"); return; }
 
-    if (mode === "signup") {
+        if (mode === "signup") {
       const c = codeInv.trim().toUpperCase();
       if (c) {
-        // Vérifier le code d'invitation AVANT de créer le compte
+        // Vérifier le code d'invitation via RPC SECURITY DEFINER (aucune donnée exposée)
         setEnCours(true);
         try {
-          const { data: inv, error: errInv } = await supabase
-            .from("invitations")
-            .select("id, utilise")
-            .eq("code", c)
-            .limit(1);
+          const { data: ok, error: errInv } = await supabase
+            .rpc("verifier_code_invitation", { code_in: c });
           if (errInv) {
             setErreur("Erreur lors de la vérification du code : " + errInv.message);
             return;
           }
-          if (!inv || inv.length === 0) {
-            setErreur("Code d'invitation invalide");
-            return;
-          }
-          if (inv[0].utilise) {
-            setErreur("Ce code d'invitation a déjà été utilisé");
+          if (ok !== true) {
+            setErreur("Code d'invitation invalide ou déjà utilisé");
             return;
           }
         } catch (e) {

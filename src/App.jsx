@@ -4542,8 +4542,8 @@ function App() {
       role === "ouvrier" && !ecransOuvrierAutorises.has(k) ? () => null : v,
     ])
   );
-  const ecranChoisi = screens[ecranEffectif] || screens.dashboard;
-  const Screen = role === "ouvrier" ? screens.taches : ecranChoisi;
+  const ecranChoisi = _screens[ecranEffectif] || _screens.dashboard;
+  const Screen = role === "ouvrier" ? _screens.taches : ecranChoisi;
 
     return (
     <AuthProvider>

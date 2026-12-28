@@ -2894,7 +2894,6 @@ function Boutique({ nav }) {
               {detail.description && (
                 <p className="text-[13px] mt-3 leading-relaxed" style={{ color: "#3D3D3A" }}>{detail.description}</p>
               )}
-
               {ph.length > 0 && (
                 <>
                   <p className="text-[11px] uppercase tracking-wider mt-4 mb-2" style={{ color: "#8C8C82", fontWeight: 600, letterSpacing: "0.05em" }}>{t("photos_annonce")}</p>
@@ -2902,7 +2901,15 @@ function Boutique({ nav }) {
                     {ph.map((url, pi) => {
                       const src = typeof url === "string" ? url : null;
                       return src ? (
-                        <img key={pi} src={src} alt="" className="w-16 h-16 rounded-lg" style={{ objectFit: "cover", border: "1px solid #E7E5DD" }} />
+                        <button
+                          key={pi}
+                          type="button"
+                          onClick={() => setMediaZoom({ type: "photo", src })}
+                          className="active:scale-95 transition-transform"
+                          style={{ background: "transparent", border: "none", padding: 0, cursor: "pointer" }}
+                        >
+                          <img src={src} alt="" className="w-16 h-16 rounded-lg" style={{ objectFit: "cover", border: "1px solid #E7E5DD" }} />
+                        </button>
                       ) : (
                         <div key={pi} className="w-16 h-16 rounded-lg flex items-center justify-center" style={{ background: "#EAF2EA" }}>
                           <Camera size={18} color="#1F4A3D" />

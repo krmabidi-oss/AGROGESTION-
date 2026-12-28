@@ -391,16 +391,48 @@ function Auth() {
     width: "100%", marginTop: 6, padding: "11px 12px", borderRadius: 12,
     border: "1px solid #E7E5DD", background: "#FAFAF7", fontSize: 14, color: "#24261F",
   };
-
   const valider = async () => {
     if (enCours) return;
     setErreur("");
     if (!email.trim() || !mdp.trim()) { setErreur("Email et mot de passe obligatoires"); return; }
-        if (mode === "signup") {
+
+    if (mode === "signup") {
       const c = codeInv.trim().toUpperCase();
-      if (c) sessionStorage.setItem("code_invitation", c);
-      else sessionStorage.removeItem("code_invitation");
+      if (c) {
+        // Vérifier le code d'invitation AVANT de créer le compte
+        setEnCours(true);
+        try {
+          const { data: inv, error: errInv } = await supabase
+            .from("invitations")
+            .select("id, utilise")
+            .eq("code", c)
+            .limit(1);
+          if (errInv) {
+            setErreur("Erreur lors de la vérification du code : " + errInv.message);
+            return;
+          }
+          if (!inv || inv.length === 0) {
+            setErreur("Code d'invitation invalide");
+            return;
+          }
+          if (inv[0].utilise) {
+            setErreur("Ce code d'invitation a déjà été utilisé");
+            return;
+          }
+        } catch (e) {
+          setErreur(e.message || "Erreur inconnue");
+          return;
+        } finally {
+          setEnCours(false);
+        }
+        // Code valide → on le stocke pour qu'AuthProvider le consomme après signup
+        sessionStorage.setItem("code_invitation", c);
+      } else {
+        // Champ vide → comportement d'origine : propriétaire
+        sessionStorage.removeItem("code_invitation");
+      }
     }
+
     setEnCours(true);
     try {
       const res = mode === "signup"

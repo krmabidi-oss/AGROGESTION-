@@ -4543,7 +4543,7 @@ function App() {
     ])
   );
   const ecranChoisi = _screensFiltres[ecranEffectif] || _screensFiltres.dashboard;
-  const Screen = role === "ouvrier" ? _screens.taches : ecranChoisi;
+  const Screen = role === "ouvrier" ? _screensFiltres.taches : ecranChoisi;
      // Bloc 8/8-fix — tant que l'utilisateur est connecté mais que son profil (donc son rôle) n'est pas chargé,
   // on affiche un écran "Chargement…" pour éviter tout écran transitoire (Abonnement, Dashboard…).
   const _enAttenteProfil = !!authUser && role === null;

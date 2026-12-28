@@ -4498,7 +4498,8 @@ function FiliereSelector() {
 
 /* ---------------- APPLICATION PRINCIPALE ---------------- */
 function App() {
-  const { role } = useAuth();
+  const { role, profil, user } = useAuth();
+  console.log("[App] role =", role, "user =", user?.email, "profil =", profil?.email, "profil.role =", profil?.role);
   const [lang, setLang] = useState(detectLangue());
   const [filiere, setFiliere] = useState("agriculture");
   const [screen, setScreen] = useState("dashboard");

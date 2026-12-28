@@ -2901,21 +2901,18 @@ function Boutique({ nav }) {
                   <div className="flex gap-2 flex-wrap">
                     {ph.map((url, pi) => {
                       const src = typeof url === "string" ? url : null;
-                                            return src ? (
-                        <button
-                          key={pi}
-                          type="button"
-                          onClick={() => setMediaZoom({ type: "photo", src })}
-                          className="active:scale-95 transition-transform"
-                          style={{ background: "transparent", border: "none", padding: 0, cursor: "pointer" }}
-                        >
-                          <img src={src} alt="" className="w-16 h-16 rounded-lg" style={{ objectFit: "cover", border: "1px solid #E7E5DD" }} />
-                        </button>
+                      return src ? (
+                        <img key={pi} src={src} alt="" className="w-16 h-16 rounded-lg" style={{ objectFit: "cover", border: "1px solid #E7E5DD" }} />
                       ) : (
                         <div key={pi} className="w-16 h-16 rounded-lg flex items-center justify-center" style={{ background: "#EAF2EA" }}>
                           <Camera size={18} color="#1F4A3D" />
                         </div>
                       );
+                    })}
+                  </div>
+                </>
+              )}
+
               {vi.length > 0 && (
                 <>
                   <p className="text-[11px] uppercase tracking-wider mt-4 mb-2" style={{ color: "#8C8C82", fontWeight: 600, letterSpacing: "0.05em" }}>{t("videos")}</p>

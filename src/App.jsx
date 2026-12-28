@@ -2630,6 +2630,7 @@ function Boutique({ nav }) {
   const [confirme, setConfirme] = useState(false);
   const [confirmSuppr, setConfirmSuppr] = useState(false);
   const [supprEnCours, setSupprEnCours] = useState(false);
+  const [mediaZoom, setMediaZoom] = useState(null); 
 
   useEffect(() => {
     let annule = false;

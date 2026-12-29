@@ -2415,16 +2415,32 @@ function Phytosanitaire({ nav }) {
                     {bas ? t("statut_bas") : t("statut_ok")}
                   </span>
                 </div>
-                  <div className="flex gap-1.5 mt-1.5 items-center">
-                    <button type="button" onClick={(e) => { e.stopPropagation(); setProduitModif(p); }}
-                      className="p-1 rounded-full active:bg-black/5">
-                      <Pencil size={13} color="#1F4A3D" />
-                    </button>
-                    <button type="button" onClick={(e) => { e.stopPropagation(); setConfirmSupprProduit(p.id); }}
-                      className="p-1 rounded-full active:bg-black/5">
-                      <X size={13} color="#C24A3D" />
-                    </button>
-                  </div>
+                                    {confirmSupprProduit === p.id ? (
+                    <div className="flex items-center gap-2 mt-1.5">
+                      <span className="text-[11px]" style={{ color: "#C24A3D", fontWeight: 600 }}>Supprimer ?</span>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); setConfirmSupprProduit(null); supprimerProduit(p.id); }}
+                        className="px-2.5 py-1 rounded-full text-[11px]"
+                        style={{ background: "#C24A3D", color: "#FAFAF7", fontWeight: 600 }}>
+                        Oui
+                      </button>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); setConfirmSupprProduit(null); }}
+                        className="px-2.5 py-1 rounded-full text-[11px]"
+                        style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", color: "#5C5C54", fontWeight: 600 }}>
+                        Non
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-1.5 mt-1.5 items-center">
+                      <button type="button" onClick={(e) => { e.stopPropagation(); setProduitModif(p); }}
+                        className="p-1 rounded-full active:bg-black/5">
+                        <Pencil size={13} color="#1F4A3D" />
+                      </button>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); setConfirmSupprProduit(p.id); }}
+                        className="p-1 rounded-full active:bg-black/5">
+                        <X size={13} color="#C24A3D" />
+                      </button>
+                    </div>
+                  )}
                 <div className="flex items-center justify-between mt-1.5 text-[12px]" style={{ color: "#5C5C54" }}>
                   <span>{t("stock_disponible")} : {p.stock} {p.unite}</span>
                   <span>{t("seuil_alerte")} : {p.seuil} {p.unite}</span>

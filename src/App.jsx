@@ -2316,7 +2316,13 @@ function Phytosanitaire({ nav }) {
     setProduits(produits.map((x) => x.id === p.id ? { ...x, ...p } : x));
     setProduitModif(null);
   };
+  const supprimerProduit = async (id) => {
+    const { error } = await supabase.from("produits_phyto").delete().eq("id", id);
+    if (error) { alert("Erreur Supabase (suppr produit) : " + error.message); return; }
+    setProduits(produits.filter((x) => x.id !== id));
+  };
 
+  const aRacheter = produits.filter((p) => Number(p.stock) <= Number(p.seuil));
   const aRacheter = produits.filter((p) => Number(p.stock) <= Number(p.seuil));
      const modifierUtilisation = async (ancienne, nouvelle) => {
     // 1) maj de la ligne

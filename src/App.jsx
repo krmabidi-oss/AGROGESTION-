@@ -2282,13 +2282,13 @@ function Phytosanitaire({ nav }) {
           p.id === prod.id ? { ...p, stock: nouveauStock } : p
         );
       }
+    }
 
     setProduits(nouveauxProduits);
     if (ins && ins[0]) setHistorique([ins[0], ...historique]);
     setShowForm(false);
   };
 
-    const modifierProduit = async (p) => {
     const modifierProduit = async (p) => {
     const { error } = await supabase
       .from("produits_phyto")

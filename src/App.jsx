@@ -2288,7 +2288,25 @@ function Phytosanitaire({ nav }) {
     if (ins && ins[0]) setHistorique([ins[0], ...historique]);
     setShowForm(false);
   };
+    const ajouterProduit = async (p) => {
+    const explId = await getExploitationId();
+    if (!explId) return;
+    const { data, error } = await supabase
+      .from("produits_phyto")
+      .insert({
+        exploitation: explId,
+        nom: p.nom,
+        unite: p.unite,
+        stock: p.stock,
+        seuil: p.seuil,
+      })
+      .select();
+    if (error) { alert("Erreur Supabase (ajout produit) : " + error.message); return; }
+    if (data && data[0]) setProduits([...produits, data[0]]);
+    setProduitNouveau(false);
+  };
 
+  const modifierProduit = async (p) => {
     const modifierProduit = async (p) => {
     const { error } = await supabase
       .from("produits_phyto")

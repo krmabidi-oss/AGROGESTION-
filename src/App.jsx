@@ -2438,7 +2438,7 @@ function Phytosanitaire({ nav }) {
         </button>
 
         <button onClick={() => setShowForm(true)} disabled={produits.length === 0} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: produits.length ? "#1F4A3D" : "#C9C9BE" }}>
-        <button onClick={() => setShowForm(true)} disabled={produits.length === 0} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2" style={{ background: produits.length ? "#1F4A3D" : "#C9C9BE" }}>
+    
           <Plus size={16} color="#FAFAF7" />
           <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("enregistrer_utilisation")}</span>
         </button>

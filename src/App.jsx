@@ -4618,7 +4618,7 @@ function FiliereSelector() {
 }
 
 /* ---------------- APPLICATION PRINCIPALE ---------------- */
-function App() {
+function AppInner() {
   const { role, profil, user } = useAuth();
   console.log("[App] role =", role, "user =", user?.email, "profil =", profil?.email, "profil.role =", profil?.role);
   const [lang, setLang] = useState(detectLangue());

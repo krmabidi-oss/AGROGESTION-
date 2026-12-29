@@ -3891,6 +3891,7 @@ function Taches({ nav }) {
   const [modif, setModif] = useState(null);
   const [detail, setDetail] = useState(null);
   const [supprEnCours, setSupprEnCours] = useState(false);
+  const [confirmDeconnexion, setConfirmDeconnexion] = useState(false);
 
   useEffect(() => {
     let annule = false;

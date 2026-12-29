@@ -2323,7 +2323,7 @@ function Phytosanitaire({ nav }) {
   };
 
   const aRacheter = produits.filter((p) => Number(p.stock) <= Number(p.seuil));
-  const aRacheter = produits.filter((p) => Number(p.stock) <= Number(p.seuil));
+
      const modifierUtilisation = async (ancienne, nouvelle) => {
     // 1) maj de la ligne
     const { error } = await supabase

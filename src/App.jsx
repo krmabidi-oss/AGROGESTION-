@@ -4013,47 +4013,12 @@ function Taches({ nav }) {
             </button>
           ))}
         </div>
-             <button onClick={() => setShowForm(true)} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2"
+
+        <button onClick={() => setShowForm(true)} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2"
           style={{ background: "#1F4A3D" }}>
           <Plus size={16} color="#FAFAF7" />
           <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>Ajouter une tâche</span>
         </button>
-
-        {!confirmDeconnexion ? (
-          <button
-            type="button"
-            onClick={() => setConfirmDeconnexion(true)}
-            className="w-full rounded-2xl py-3 mt-3"
-            style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}
-          >
-            <span className="text-[13px]" style={{ color: "#5C5C54", fontWeight: 600 }}>Se déconnecter</span>
-          </button>
-        ) : (
-          <div className="mt-3 rounded-2xl p-4" style={{ background: "#FBE4E1" }}>
-            <p className="text-[13px] mb-3" style={{ color: "#24261F", fontWeight: 600 }}>
-              Confirmer la déconnexion ?
-            </p>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={async () => { setConfirmDeconnexion(false); await signOut(); }}
-                className="flex-1 rounded-xl py-2.5"
-                style={{ background: "#C24A3D" }}
-              >
-                <span className="text-[13px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>Oui, me déconnecter</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmDeconnexion(false)}
-                className="flex-1 rounded-xl py-2.5"
-                style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}
-              >
-                <span className="text-[13px]" style={{ color: "#5C5C54", fontWeight: 600 }}>Non</span>
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
       </div>
 
       {showForm && <TacheForm onClose={() => setShowForm(false)} onSave={enregistrer} />}

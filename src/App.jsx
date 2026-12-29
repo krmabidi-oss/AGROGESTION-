@@ -3884,6 +3884,7 @@ function TacheForm({ tache, onClose, onSave }) {
 
 function Taches({ nav }) {
   const { t } = useLang();
+  const {signOut} = useAuth();
   const [taches, setTaches] = useState([]);
   const [chargement, setChargement] = useState(true);
   const [showForm, setShowForm] = useState(false);

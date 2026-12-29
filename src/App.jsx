@@ -4055,8 +4055,6 @@ function Taches({ nav }) {
           </div>
         )}
       </div>
-        )}
-      </div>
 
       {showForm && <TacheForm onClose={() => setShowForm(false)} onSave={enregistrer} />}
       {modif && <TacheForm tache={modif} onClose={() => setModif(null)} onSave={enregistrer} />}

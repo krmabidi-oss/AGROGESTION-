@@ -4014,48 +4014,47 @@ function Taches({ nav }) {
           ))}
         </div>
 
-        <button onClick={() => setShowForm(true)} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2"
+                <button onClick={() => setShowForm(true)} className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2"
           style={{ background: "#1F4A3D" }}>
           <Plus size={16} color="#FAFAF7" />
           <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>Ajouter une tâche</span>
         </button>
-      </div>
 
-      {showForm && <TacheForm onClose={() => setShowForm(false)} onSave={enregistrer} />}
-      {modif && <TacheForm tache={modif} onClose={() => setModif(null)} onSave={enregistrer} />}
-      {detail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-5" style={{ background: "rgba(36,38,31,0.45)" }} onClick={() => setDetail(null)}>
-          <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto", maxWidth: 360 }} onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-3">
-              <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 18, fontWeight: 600, color: "#24261F" }}>{detail.titre}</h2>
-              <button onClick={() => setDetail(null)} className="p-1 rounded-full active:bg-black/5"><X size={20} color="#5C5C54" /></button>
-            </div>
-            {detail.echeance && <p className="text-[12px]" style={{ color: "#5C5C54" }}>Échéance : {detail.echeance}</p>}
-            {detail.lot && <p className="text-[12px] mt-1" style={{ color: "#5C5C54" }}>Lot / parcelle : {detail.lot}</p>}
-            {detail.assigne && <p className="text-[12px] mt-1" style={{ color: "#5C5C54" }}>Assigné à : {detail.assigne}</p>}
-            <p className="text-[12px] mt-1" style={{ color: "#5C5C54" }}>Priorité : {detail.priorite}</p>
-
-            <label className="flex items-center gap-2 mt-4">
-              <input type="checkbox" checked={!!detail.fait} onChange={() => basculerFait(detail)} />
-              <span className="text-[13px]" style={{ color: "#24261F", fontWeight: 600 }}>Tâche terminée</span>
-            </label>
-
-            <div className="flex gap-2 mt-4">
-              <button type="button" onClick={() => { const d = detail; setDetail(null); setModif(d); }} className="flex-1 rounded-xl py-2.5"
-                style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
-                <span className="text-[13px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>Modifier</span>
+        {!confirmDeconnexion ? (
+          <button
+            type="button"
+            onClick={() => setConfirmDeconnexion(true)}
+            className="w-full rounded-2xl py-3 mt-3"
+            style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}
+          >
+            <span className="text-[13px]" style={{ color: "#5C5C54", fontWeight: 600 }}>Se déconnecter</span>
+          </button>
+        ) : (
+          <div className="mt-3 rounded-2xl p-4" style={{ background: "#FBE4E1" }}>
+            <p className="text-[13px] mb-3" style={{ color: "#24261F", fontWeight: 600 }}>
+              Confirmer la déconnexion ?
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={async () => { setConfirmDeconnexion(false); await signOut(); }}
+                className="flex-1 rounded-xl py-2.5"
+                style={{ background: "#C24A3D" }}
+              >
+                <span className="text-[13px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>Oui, me déconnecter</span>
               </button>
-              <button type="button" disabled={supprEnCours} onClick={() => supprimer(detail.id)} className="flex-1 rounded-xl py-2.5"
-                style={{ background: supprEnCours ? "#C9C9BE" : "#C24A3D" }}>
-                <span className="text-[13px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{supprEnCours ? "Suppression..." : "Supprimer"}</span>
+              <button
+                type="button"
+                onClick={() => setConfirmDeconnexion(false)}
+                className="flex-1 rounded-xl py-2.5"
+                style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}
+              >
+                <span className="text-[13px]" style={{ color: "#5C5C54", fontWeight: 600 }}>Non</span>
               </button>
             </div>
           </div>
-        </div>
-      )}
-    </div>
-  );
-}
+        )}
+      </div>
 
 /* ---------------- MÉTÉO ---------------- */
 function Meteo({ nav }) {

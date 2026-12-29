@@ -4019,6 +4019,15 @@ function Taches({ nav }) {
           <Plus size={16} color="#FAFAF7" />
           <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>Ajouter une tâche</span>
         </button>
+         
+           <button
+             type="button"
+             onClick={() => setConfirmDeconnexion(true)}
+             className="w-full rounded-2xl py-3 mt-3"
+             style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}
+           >
+             <span className="text-[13px]" style={{ color: "#5C5C54", fontWeight: 600 }}>Se déconnecter</span>
+           </button>
       </div>
 
       {showForm && <TacheForm onClose={() => setShowForm(false)} onSave={enregistrer} />}

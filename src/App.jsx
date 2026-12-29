@@ -2422,6 +2422,7 @@ function Phytosanitaire({ nav }) {
       </div>
              {showForm && <UtilisationForm produits={produits} onClose={() => setShowForm(false)} onSave={enregistrer} />}
             {produitModif && <ProduitForm produit={produitModif} onClose={() => setProduitModif(null)} onSave={modifierProduit} />}
+       {produitNouveau && <ProduitForm produit={{}} onClose={() => setProduitNouveau(false)} onSave={modifierProduit} />}
              {utilModif && <UtilisationDetail utilisation={utilModif} produits={produits} onClose={() => setUtilModif(null)} onModifier={modifierUtilisation} onSupprimer={supprimerUtilisation} />}
              {lotsPour && <LotsProduit produit={lotsPour} onClose={() => setLotsPour(null)} />}
     </div>

@@ -4670,7 +4670,7 @@ function AppInner() {
   const _enAttenteProfil = !!authUser && role === null;
 
     return (
-    <AuthProvider>
+    
       <LangContext.Provider value={{ lang, setLang, t }}>
         <FiliereContext.Provider value={{ filiere, setFiliere, config }}>
                   {_enAttenteProfil ? (

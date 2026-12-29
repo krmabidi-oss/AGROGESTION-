@@ -5282,4 +5282,12 @@ function CarteEcran({ nav }) {
     </div>
   );
 }
+function App() {
+  return (
+    <AuthProvider>
+      <AppInner />
+    </AuthProvider>
+  );
+}
+
 export default App;

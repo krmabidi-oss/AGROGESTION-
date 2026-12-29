@@ -2282,7 +2282,6 @@ function Phytosanitaire({ nav }) {
           p.id === prod.id ? { ...p, stock: nouveauStock } : p
         );
       }
-    }
 
     setProduits(nouveauxProduits);
     if (ins && ins[0]) setHistorique([ins[0], ...historique]);

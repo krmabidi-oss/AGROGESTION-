@@ -2406,7 +2406,7 @@ function Phytosanitaire({ nav }) {
                 {produits.map((p, i) => {
             const bas = Number(p.stock) <= Number(p.seuil);
             return (
-                            <div key={p.id} onClick={() => setLotsPour(p)} 
+                                                       <div key={p.id} onClick={() => setLotsPour(p)}
                 className="w-full text-left px-4 py-3.5 active:bg-black/[0.02] block"
                 style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none", background: "transparent" }}>
                 <div className="flex items-center justify-between">
@@ -2419,7 +2419,7 @@ function Phytosanitaire({ nav }) {
                   <span>{t("stock_disponible")} : {p.stock} {p.unite}</span>
                   <span>{t("seuil_alerte")} : {p.seuil} {p.unite}</span>
                 </div>
-              </button>
+              </div> 
             );
           })}
         </div>

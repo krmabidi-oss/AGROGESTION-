@@ -2221,6 +2221,7 @@ function Phytosanitaire({ nav }) {
   const [chargement, setChargement] = useState(true);
    const [showForm, setShowForm] = useState(false);
    const [produitModif, setProduitModif] = useState(null);
+   const [produitNouvea, setProduitNouveau] = useState(false); 
      const [utilModif, setUtilModif] = useState(null);
   const [lotsPour, setLotsPour] = useState(null);
   useEffect(() => {

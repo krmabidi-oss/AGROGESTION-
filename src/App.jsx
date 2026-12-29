@@ -4055,6 +4055,9 @@ function Taches({ nav }) {
           </div>
         )}
       </div>
+       );
+       }
+      
 
 /* ---------------- MÉTÉO ---------------- */
 function Meteo({ nav }) {

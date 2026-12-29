@@ -4682,7 +4682,7 @@ function AppInner() {
           )}
         </FiliereContext.Provider>
       </LangContext.Provider>
-    </AuthProvider>
+   
   );
 }
 // ============ BLOC EQUIPE (Phase 1 — persistance Supabase) ============

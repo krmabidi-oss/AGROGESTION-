@@ -2307,7 +2307,7 @@ function Phytosanitaire({ nav }) {
   };
 
   const modifierProduit = async (p) => {
-    const modifierProduit = async (p) => {
+  
     const { error } = await supabase
       .from("produits_phyto")
       .update({ nom: p.nom, unite: p.unite, stock: p.stock, seuil: p.seuil })

@@ -4668,11 +4668,18 @@ function AppInner() {
          messagerie: () => <Messagerie nav={setScreen} />,
   };
      // Bloc 5/8 — verrou défensif : pour un ouvrier, tout écran autre que Tâches est inaccessible.
+      // Bloc 5/8 — verrou défensif : pour un ouvrier, tout écran autre que Tâches est inaccessible.
   const ecransOuvrierAutorises = new Set(["taches"]);
+  // B1 — un agronome a accès à tout sauf Boutique et Messagerie.
+  const ecransAgronomeInterdits = new Set(["boutique", "messagerie"]);
   const _screensFiltres = Object.fromEntries(
     Object.entries(screens).map(([k, v]) => [
       k,
-      role === "ouvrier" && !ecransOuvrierAutorises.has(k) ? () => null : v,
+      role === "ouvrier"
+        ? (ecransOuvrierAutorises.has(k) ? v : () => null)
+        : role === "agronome"
+          ? (ecransAgronomeInterdits.has(k) ? () => null : v)
+          : v,
     ])
   );
   const ecranChoisi = _screensFiltres[ecranEffectif] || _screensFiltres.dashboard;

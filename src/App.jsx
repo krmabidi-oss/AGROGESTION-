@@ -4950,7 +4950,33 @@ function Invitations({ nav }) {
               ))}
             </div>
 
-            
+            {utilises.length > 0 && (
+              <>
+                <p className="text-[13px] uppercase tracking-wider mb-3" style={{ color: "#24261F", fontWeight: 600, letterSpacing: "0.05em" }}>
+                  Codes utilisés ({utilises.length})
+                </p>
+                <div className="rounded-2xl overflow-hidden mb-5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+                  {utilises.map((c, i) => (
+                    <div key={c.id} className="px-4 py-3 flex items-center justify-between"
+                      style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
+                      <p className="text-[14px]" style={{ color: "#8C8C82", textDecoration: "line-through", fontWeight: 600 }}>
+                        {c.code}
+                      </p>
+                      <span className="text-[11px] px-2 py-0.5 rounded-full"
+                        style={{ background: "#EDEBE4", color: "#5C5C54", fontWeight: 600 }}>
+                        utilisé
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
 function Equipe({ nav }) {
   const { t } = useLang();
   const [membres, setMembres] = useState([]);

@@ -1052,7 +1052,6 @@ function Dashboard({ nav, statut }) {
       </div>
       <div className="px-5">
          {false && ( 
-        {statut && !statut.actif && (
           <button
             onClick={() => nav("abonnement")}
             className="w-full rounded-2xl p-3 mb-4 flex items-center gap-2.5"

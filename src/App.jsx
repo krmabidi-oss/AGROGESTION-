@@ -4870,8 +4870,8 @@ function Invitations({ nav }) {
     }
   };
 
-  const nonUtilises = codes.filter((c) => !c.utilise);
-  const utilises = codes.filter((c) => c.utilise);
+    // A6 — le filtrage est fait au chargement ; il ne reste que des codes actifs.
+  const nonUtilises = codes;
 
   return (
     <div className="pb-24">

@@ -550,7 +550,7 @@ function AuthProvider({ children }) {
         // 1) l'utilisateur a-t-il déjà un profil ? (sécurité anti-doublon)
         const { data: deja, error: errLire } = await supabase
           .from("profils")
-          .select("id, email, nom, role, exploitation")
+                    .select("id, email, nom, role, exploitation, expire_le")
           .eq("id", user.id)
           .limit(1);
         if (errLire) throw errLire;

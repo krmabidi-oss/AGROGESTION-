@@ -596,6 +596,11 @@ function AuthProvider({ children }) {
         }
 
         // 4) créer le profil lié
+               // expire_le : 24 h pour un compte créé par code, NULL (illimité) pour un propriétaire
+        const expireLe = codeUtilise
+          ? new Date(Date.now() + 24 * 3600 * 1000).toISOString()
+          : null;
+
         const { data: prof, error: errProf } = await supabase
           .from("profils")
           .insert({
@@ -604,8 +609,9 @@ function AuthProvider({ children }) {
             nom: (user.user_metadata && user.user_metadata.nom) || (user.email ? user.email.split("@")[0] : ""),
             role: roleFinal,
             exploitation: explIdFinal,
+            expire_le: expireLe,
           })
-          .select("id, email, nom, role, exploitation");
+          .select("id, email, nom, role, exploitation, expire_le");
         if (errProf) throw errProf;
 
         // 5) marquer le code comme utilisé

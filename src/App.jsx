@@ -4771,6 +4771,17 @@ function AppInner() {
                   {_enAttenteProfil ? (
             <div className="min-h-screen flex items-center justify-center" style={{ background: "#FAFAF7" }}>
               <p className="text-[13px]" style={{ color: "#8C8C82" }}>Chargement...</p>
+                         <button
+            type="button"
+            onClick={async () => { try { await activerProprietaire(); } catch (e) { alert("Erreur paiement : " + (e.message || e)); } }}
+            className="w-full rounded-2xl py-3.5 mt-4"
+            style={{ background: "#24261F" }}
+          >
+            <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>S'abonner</span>
+          </button>
+          <p className="text-[11px] mt-3" style={{ color: "#8C8C82" }}>
+            Simulation — aucun paiement réel ne sera effectué.
+          </p>
             </div>
           ) : (
             <AppGate Screen={Screen} />

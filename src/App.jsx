@@ -4847,7 +4847,7 @@ function Invitations({ nav }) {
       }
       const { data, error } = await supabase
         .from("invitations")
-        .insert({ code, exploitation: explId, role: "ouvrier", utilise: false })
+        .insert({ code, exploitation: explId, role: roleChoisi, utilise: false })
         .select("id, code, exploitation, role, utilise, email_invite, created_at");
       if (error) throw error;
       if (data && data[0]) setCodes((prev) => [data[0], ...prev]);

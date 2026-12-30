@@ -615,12 +615,13 @@ function AuthProvider({ children }) {
         if (errProf) throw errProf;
 
         // 5) marquer le code comme utilisé
+               // 5) consommer le code : suppression de la ligne d'invitation
         if (codeUtilise) {
           const { error: errMaj } = await supabase
             .from("invitations")
-            .update({ utilise: true })
+            .delete()
             .eq("id", codeUtilise);
-          if (errMaj) console.error("Bloc 8/8 — marquage code utilisé :", errMaj);
+          if (errMaj) console.error("Bloc 8/8 — suppression invitation consommée :", errMaj);
         }
 
         if (!annule && prof && prof[0]) setProfil(prof[0]);

@@ -539,6 +539,7 @@ function AuthProvider({ children }) {
         .limit(1);
       if (!annule) setProfil(!data || data.length === 0 ? null : data[0]);
     })();
+           if (!annule) setProfilCharge(true);
     return () => { annule = true; };
   }, [user]);
   // Bloc 4/8 + 8/8 — auto-création exploitation + profil, optionnellement lié à une invitation

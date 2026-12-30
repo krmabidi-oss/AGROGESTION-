@@ -1051,6 +1051,7 @@ function Dashboard({ nav, statut }) {
         </div>
       </div>
       <div className="px-5">
+         {false && ( 
         {statut && !statut.actif && (
           <button
             onClick={() => nav("abonnement")}

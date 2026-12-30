@@ -640,10 +640,15 @@ function AuthProvider({ children }) {
     setProfil(null);
   };
 
+    // A5 — accès expiré si expire_le est renseigné et déjà passé. NULL = illimité.
+  const expireLe = profil?.expire_le || null;
+  const accesExpire = !!expireLe && new Date(expireLe).getTime() < Date.now();
+
   const value = {
     user, profil,
     role: profil?.role || null,
     exploitation: profil?.exploitation || null,
+    expireLe, accesExpire,
     chargement, signOut,
   };
 

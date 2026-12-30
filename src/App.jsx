@@ -4680,6 +4680,24 @@ function AppInner() {
      // Bloc 8/8-fix — tant que l'utilisateur est connecté mais que son profil (donc son rôle) n'est pas chargé,
   // on affiche un écran "Chargement…" pour éviter tout écran transitoire (Abonnement, Dashboard…).
   const _enAttenteProfil = !!authUser && role === null;
+     const { accesExpire } = useAuth();
+  if (accesExpire) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6" style={{ background: "#FAFAF7" }}>
+        <div className="rounded-2xl p-6 w-full text-center" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", maxWidth: 360 }}>
+          <div className="w-11 h-11 rounded-full flex items-center justify-center mx-auto mb-4" style={{ background: "#FBEEDD" }}>
+            <Lock size={20} color="#B8792A" />
+          </div>
+          <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>
+            Accès expiré
+          </h2>
+          <p className="text-[13px] mt-2" style={{ color: "#5C5C54" }}>
+            Votre accès a pris fin. Contactez le propriétaire de l'exploitation pour obtenir un nouveau code d'invitation.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
     return (
     

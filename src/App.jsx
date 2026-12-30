@@ -4900,18 +4900,32 @@ function Invitations({ nav }) {
           Générez un code, transmettez-le à un ouvrier. Il l'utilisera depuis l'écran de connexion pour rejoindre votre exploitation.
         </p>
 
-        <button
-          type="button"
-          onClick={inviter}
-          disabled={generation}
-          className="w-full rounded-2xl py-3.5 mb-4 flex items-center justify-center gap-2"
-          style={{ background: generation ? "#C9C9BE" : "#1F4A3D" }}
-        >
-          <Plus size={16} color="#FAFAF7" />
-          <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>
-            {generation ? "Génération..." : "Générer un code d'invitation"}
-          </span>
-        </button>
+               <div className="flex gap-2 mb-4">
+          <button
+            type="button"
+            onClick={() => inviter("ouvrier")}
+            disabled={generation}
+            className="flex-1 rounded-2xl py-3.5 flex items-center justify-center gap-2"
+            style={{ background: generation ? "#C9C9BE" : "#1F4A3D" }}
+          >
+            <Plus size={16} color="#FAFAF7" />
+            <span className="text-[13px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>
+              {generation ? "..." : "Code Ouvrier"}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => inviter("agronome")}
+            disabled={generation}
+            className="flex-1 rounded-2xl py-3.5 flex items-center justify-center gap-2"
+            style={{ background: generation ? "#C9C9BE" : "#24261F" }}
+          >
+            <Plus size={16} color="#E8A33D" />
+            <span className="text-[13px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>
+              {generation ? "..." : "Code Agronome"}
+            </span>
+          </button>
+        </div>
 
         {erreur && (
           <div className="rounded-xl p-3 mb-4" style={{ background: "#FBE4E1" }}>

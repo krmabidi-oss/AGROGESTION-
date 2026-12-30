@@ -546,6 +546,7 @@ function AuthProvider({ children }) {
   const creationEnCours = useRef(false);
   useEffect(() => {
     if (!user || profil || creationEnCours.current) return;
+    if (true) return; // C2c — auto-création désactivée : profil + exploitation créés au paiement
     let annule = false;
     creationEnCours.current = true;
     (async () => {

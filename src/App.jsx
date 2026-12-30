@@ -4949,8 +4949,9 @@ function Invitations({ nav }) {
                 </div>
               ))}
             </div>
-
-         
+          </div>
+        );
+       }
 function Equipe({ nav }) {
   const { t } = useLang();
   const [membres, setMembres] = useState([]);

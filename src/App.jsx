@@ -4799,8 +4799,13 @@ function Invitations({ nav }) {
         .select("id, code, exploitation, role, utilise, email_invite, created_at")
         .eq("exploitation", explId)
         .order("created_at", { ascending: false });
-      if (error) throw error;
-      setCodes(data || []);
+            if (error) throw error;
+      // A6 — on ne garde que les codes encore valides (non utilisés + créés il y a moins de 24 h)
+      const limite = Date.now() - 24 * 3600 * 1000;
+      const valides = (data || []).filter((c) =>
+        !c.utilise && c.created_at && new Date(c.created_at).getTime() > limite
+      );
+      setCodes(valides);
     } catch (e) {
       setErreur(e.message || String(e));
     } finally { setChargement(false); }

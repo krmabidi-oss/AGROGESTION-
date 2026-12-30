@@ -511,6 +511,7 @@ function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [profil, setProfil] = useState(null);
   const [chargement, setChargement] = useState(true);
+  const [profilCharge, setProfilCharge] = useState(false);
 
   useEffect(() => {
     let annule = false;

@@ -4948,8 +4948,7 @@ function Invitations({ nav }) {
                   </button>
                 </div>
                ))}
-             </>
-          )}
+             
        </div>
    </div>
   );

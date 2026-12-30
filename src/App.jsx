@@ -4947,11 +4947,13 @@ function Invitations({ nav }) {
                     </span>
                   </button>
                 </div>
-              ))}
-            </div>
-          </div>
-        );
-       }
+               ))}
+             </>
+          )}
+       </div>
+   </div>
+  );
+}       
 function Equipe({ nav }) {
   const { t } = useLang();
   const [membres, setMembres] = useState([]);

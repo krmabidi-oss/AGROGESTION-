@@ -652,6 +652,7 @@ function AuthProvider({ children }) {
     role: profil?.role || null,
     exploitation: profil?.exploitation || null,
     expireLe, accesExpire,
+    profilCharge,
     chargement, signOut,
   };
 

@@ -4729,6 +4729,7 @@ function AppInner() {
   const _enAttenteProfil = !!authUser && role === null;
      const { accesExpire } = useAuth();
      const { enAttentePaiement } = useAuth(); 
+     const { activerProprietaire} = useAuth(); 
      if (enAttentePaiement) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6" style={{ background: "#FAFAF7" }}>

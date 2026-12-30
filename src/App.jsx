@@ -4932,8 +4932,9 @@ function Invitations({ nav }) {
                     <p className="text-[16px]" style={{ fontFamily: "'Fraunces', serif", color: "#24261F", fontWeight: 700, letterSpacing: "0.08em" }}>
                       {c.code}
                     </p>
-                    <p className="text-[11px] mt-0.5" style={{ color: "#8C8C82" }}>
-                      {c.role} · créé le {c.created_at ? new Date(c.created_at).toLocaleDateString("fr-FR") : "—"}
+                                       <p className="text-[11px] mt-0.5" style={{ color: "#8C8C82" }}>
+                      {c.role} · expire le {c.created_at ? new Date(new Date(c.created_at).getTime() + 24 * 3600 * 1000).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"}
+                    </p>
                     </p>
                   </div>
                   <button

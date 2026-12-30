@@ -4827,7 +4827,7 @@ function Invitations({ nav }) {
     return s;
   };
 
-  const inviter = async () => {
+  const inviter = async (roleChoisi = "ouvrier") => {
     if (generation) return;
     setGeneration(true);
     setErreur("");

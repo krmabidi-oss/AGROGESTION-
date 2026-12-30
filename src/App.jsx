@@ -531,6 +531,7 @@ function AuthProvider({ children }) {
     let annule = false;
     (async () => {
       if (!user) { if (!annule) setProfil(null); return; }
+      if (!annule) setProfilCharge(false); 
       const { data } = await supabase
         .from("profils")
                 .select("id, email, nom, role, exploitation, expire_le")

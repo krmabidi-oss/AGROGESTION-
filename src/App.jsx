@@ -4447,11 +4447,13 @@ function Abonnement({ nav, statut, setStatut }) {
       <p className="text-[12px] mt-0.5" style={{ color: "#5C5C54" }}>
         {user?.email || "—"}
       </p>
-      <p className="text-[11px] mt-2 px-2 py-0.5 rounded-full inline-block"
-         style={{ background: role === "ouvrier" ? "#FBEEDD" : "#EAF2EA",
-                  color: role === "ouvrier" ? "#B8792A" : "#1F4A3D",
-                  fontWeight: 600 }}>
-        {role === "ouvrier" ? "Ouvrier" : role === "proprietaire" ? "Propriétaire" : (role || "—")}
+            <p className="text-[11px] mt-2 px-2 py-0.5 rounded-full inline-block"
+         style={{
+           background: role === "ouvrier" ? "#FBEEDD" : role === "agronome" ? "#E8EEF9" : "#EAF2EA",
+           color: role === "ouvrier" ? "#B8792A" : role === "agronome" ? "#2D5BA8" : "#1F4A3D",
+           fontWeight: 600,
+         }}>
+        {role === "ouvrier" ? "Ouvrier" : role === "proprietaire" ? "Propriétaire" : role === "agronome" ? "Agronome" : (role || "—")}
       </p>
 
       {!deconnexion ? (

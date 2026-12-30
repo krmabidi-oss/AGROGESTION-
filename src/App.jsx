@@ -638,6 +638,37 @@ function AuthProvider({ children }) {
     })();
     return () => { annule = true; };
   }, [user, profil]);
+     const activerProprietaire = async () => {
+    if (!user) return;
+    // 1) l'utilisateur a-t-il déjà un profil ?
+    const { data: deja } = await supabase
+      .from("profils")
+      .select("id, email, nom, role, exploitation, expire_le")
+      .eq("id", user.id)
+      .limit(1);
+    if (deja && deja.length > 0) { setProfil(deja[0]); return; }
+    // 2) créer une exploitation personnelle
+    const { data: expl, error: errExpl } = await supabase
+      .from("exploitations")
+      .insert({ nom: `Exploitation de ${user.email || "moi"}` })
+      .select("id");
+    if (errExpl) throw errExpl;
+    const explIdFinal = expl && expl[0] ? expl[0].id : null;
+    // 3) créer le profil propriétaire (expire_le = NULL = illimité)
+    const { data: prof, error: errProf } = await supabase
+      .from("profils")
+      .insert({
+        id: user.id,
+        email: user.email || null,
+        nom: (user.user_metadata && user.user_metadata.nom) || (user.email ? user.email.split("@")[0] : ""),
+        role: "proprietaire",
+        exploitation: explIdFinal,
+        expire_le: null,
+      })
+      .select("id, email, nom, role, exploitation, expire_le");
+    if (errProf) throw errProf;
+    if (prof && prof[0]) setProfil(prof[0]);
+  };
   const signOut = async () => {
     await supabase.auth.signOut();
     setUser(null);

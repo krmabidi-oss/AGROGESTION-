@@ -4696,6 +4696,7 @@ function AppInner() {
   // on affiche un écran "Chargement…" pour éviter tout écran transitoire (Abonnement, Dashboard…).
   const _enAttenteProfil = !!authUser && role === null;
      const { accesExpire } = useAuth();
+     const { enAttentePaiement } = useAuth(); 
   if (accesExpire) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6" style={{ background: "#FAFAF7" }}>

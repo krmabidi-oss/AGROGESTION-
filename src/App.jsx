@@ -685,7 +685,7 @@ function AuthProvider({ children }) {
     exploitation: profil?.exploitation || null,
     expireLe, accesExpire,
     enAttentePaiement, 
-    profilCharge,
+    profilCharge, activerProprietaire, 
     chargement, signOut,
   };
 

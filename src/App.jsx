@@ -1070,7 +1070,7 @@ function Dashboard({ nav, statut }) {
             { key: "meteo", label: t("nav_meteo"), icon: CloudRain, desc: t("desc_meteo") },
                      { key: "boutique", label: t("titre_boutique"), icon: ShoppingBag, desc: t("desc_boutique"), interditAgronome: true },
             { key: "inventaire", label: t("titre_inventaire"), icon: Boxes, desc: t("desc_inventaire") },
-          ].map((m) => (
+          ].filter((m) => !(m.interditAgronome && role === "agronome")).map((m) => ( 
             <button
               key={m.key}
               onClick={() => nav(m.key)}

@@ -920,7 +920,7 @@ function SanteBar({ value }) {
 function Dashboard({ nav, statut }) {
   const { t } = useLang();
   const { filiere, config } = useFiliere();
-  const { role } = useAut(); 
+  const { role } = useAuth(); 
   const [stats, setStats] = useState({ surface: 0, recolteMois: 0, recoltePrec: 0, nbUnites: 0, equipePresent: 0, equipeTotal: 0 });
   const [charge, setCharge] = useState(true);
 

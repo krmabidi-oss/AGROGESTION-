@@ -532,7 +532,7 @@ function AuthProvider({ children }) {
       if (!user) { if (!annule) setProfil(null); return; }
       const { data } = await supabase
         .from("profils")
-        .select("id, email, nom, role, exploitation")
+                .select("id, email, nom, role, exploitation, expire_le")
         .eq("id", user.id)
         .limit(1);
       if (!annule) setProfil(!data || data.length === 0 ? null : data[0]);

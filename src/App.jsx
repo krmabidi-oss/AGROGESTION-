@@ -697,6 +697,7 @@ function AuthProvider({ children }) {
   const expireLe = profil?.expire_le || null;
   const accesExpire = !!expireLe && new Date(expireLe).getTime() < Date.now();
   const enAttentePaiement = !!user && !profil && profilCharge && !accesExpire;
+  const exploitationExpiree = !!explExpireLe && new Date(explExpireLe).getTime() < Date.now();
   const value = {
     user, profil,
     role: profil?.role || null,

@@ -593,7 +593,7 @@ function AuthProvider({ children }) {
            const estVip = !!user.email && VIP_EMAILS.includes(user.email.toLowerCase());
           const { data: expl, error: errExpl } = await supabase
             .from("exploitations")
-           .insert({ nom: `Exploitation de ${user.email || "moi"}`, expire_le: estVip ? null : new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString() })
+         
             .select("id");
           if (errExpl) throw errExpl;
           explIdFinal = expl && expl[0] ? expl[0].id : null;

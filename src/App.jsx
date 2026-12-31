@@ -539,6 +539,18 @@ function AuthProvider({ children }) {
         .limit(1);
       if (!annule) setProfil(!data || data.length === 0 ? null : data[0]);
     })();
+     // C5 — lire l'expiration de l'exploitation
+      const explId = data && data[0] ? data[0].exploitation : null;
+      if (explId) {
+        const { data: ex } = await supabase
+          .from("exploitations")
+          .select("expire_le")
+          .eq("id", explId)
+          .limit(1);
+        if (!annule) setExplExpireLe(ex && ex[0] ? ex[0].expire_le : null);
+      } else if (!annule) {
+        setExplExpireLe(null);
+      }
            if (!annule) setProfilCharge(true);
     return () => { annule = true; };
   }, [user]);

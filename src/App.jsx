@@ -4599,7 +4599,7 @@ function Abonnement({ nav, statut, setStatut }) {
             <p className="mt-2" style={{ fontFamily: "'Fraunces', serif", fontSize: 24, fontWeight: 700, color: offre === "mensuel" ? "#FAFAF7" : "#24261F" }}>1$<span style={{ fontSize: 12, fontWeight: 500 }}> {t("par_mois")}</span></p>
           </button>
           <button onClick={() => setOffre("annuel")} className="rounded-2xl p-4 text-left relative" style={{ background: offre === "annuel" ? "#1F4A3D" : "#FFFFFF", border: `1.5px solid ${offre === "annuel" ? "#1F4A3D" : "#E7E5DD"}` }}>
-            <span className="text-[9px] px-2 py-0.5 rounded-full absolute top-3 right-3" style={{ background: "#E8A33D", color: "#24261F", fontWeight: 700 }}>{t("economie")}</span>
+            <span className="text-[9px] px-2 py-0.5 rounded-full absolute top-3 right-3" style={{ background: "#E8A33D", color: "#24261F", fontWeight: 700 }}>{t("economie_3_mois")}</span>
             <p className="text-[13px]" style={{ color: offre === "annuel" ? "#FAFAF7" : "#24261F", fontWeight: 600 }}>{t("offre_annuelle")}</p>
             <p className="mt-2" style={{ fontFamily: "'Fraunces', serif", fontSize: 24, fontWeight: 700, color: offre === "annuel" ? "#FAFAF7" : "#24261F" }}>9$<span style={{ fontSize: 12, fontWeight: 500 }}> {t("par_an")}</span></p>
           </button>

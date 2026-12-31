@@ -590,6 +590,7 @@ function AuthProvider({ children }) {
 
         // 3) Si pas de code valide, créer une exploitation personnelle (comportement bloc 4/8)
         if (explIdFinal === null) {
+           const estVip = !!user.email && VIP_EMAILS.includes(user.email.toLowerCase());
           const { data: expl, error: errExpl } = await supabase
             .from("exploitations")
             .insert({ nom: `Exploitation de ${user.email || "moi"}` })

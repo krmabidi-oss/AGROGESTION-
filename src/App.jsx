@@ -649,6 +649,7 @@ function AuthProvider({ children }) {
       .eq("id", user.id)
       .limit(1);
     if (deja && deja.length > 0) { setProfil(deja[0]); return; }
+        .insert({ nom: `Exploitation de ${user.email || "moi"}`, expire_le: estVip ? null : new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString() })
         // VIP : s'assurer que l'exploitation reste illimitée
     if (deja[0]?.exploitation && estVip) {
       await supabase.from("exploitations").update({ expire_le: null }).eq("id", deja[0].exploitation);

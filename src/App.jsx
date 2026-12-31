@@ -640,8 +640,9 @@ function AuthProvider({ children }) {
     return () => { annule = true; };
   }, [user, profil]);
      const activerProprietaire = async () => {
-     const estVip = !!user?.email && VIP_EMAILS.includes(user?.email?.toLowerCase());
     if (!user) return;
+    const estVip = !!user?.email && VIP_EMAILS.includes(user?.email?.toLowerCase());
+
     // 1) l'utilisateur a-t-il déjà un profil ?
     const { data: deja } = await supabase
       .from("profils")
@@ -649,15 +650,15 @@ function AuthProvider({ children }) {
       .eq("id", user.id)
       .limit(1);
     if (deja && deja.length > 0) { setProfil(deja[0]); return; }
-      
-   
+
     // 2) créer une exploitation personnelle
     const { data: expl, error: errExpl } = await supabase
       .from("exploitations")
-    .insert({ nom: `Exploitation de ${user.email || "moi"}`, expire_le: estVip ? null : new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString() })
+      .insert({ nom: `Exploitation de ${user.email || "moi"}`, expire_le: estVip ? null : new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString() })
       .select("id");
     if (errExpl) throw errExpl;
     const explIdFinal = expl && expl[0] ? expl[0].id : null;
+
     // 3) créer le profil propriétaire (expire_le = NULL = illimité)
     const { data: prof, error: errProf } = await supabase
       .from("profils")

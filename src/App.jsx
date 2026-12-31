@@ -721,6 +721,205 @@ function AuthProvider({ children }) {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+function PaiementChoix({ onActiver }) {
+  const [plan, setPlan] = useState("mensuel");
+  const [choix, setChoix] = useState(null);
+  const [devise, setDevise] = useState("CDF");
+  const [enregistre, setEnregistre] = useState(false);
+  const [reference, setReference] = useState("");
+  const [erreur, setErreur] = useState("");
+  const [enCours, setEnCours] = useState(false);
+
+  const montantUSD = plan === "annuel" ? 9 : 1;
+  const d = DEVISES[devise] || DEVISES.CDF;
+  const montantLocal = Math.round(montantUSD * d.taux);
+
+  const genererReference = () => {
+    const alpha = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let s = "";
+    for (let i = 0; i < 4; i++) s += alpha[Math.floor(Math.random() * alpha.length)];
+    return `AG-${plan}-${s}`;
+  };
+
+  const enregistrer = async () => {
+    if (enCours || enregistre) return;
+    setEnCours(true);
+    setErreur("");
+    try {
+      const explId = await getExploitationId();
+      if (!explId) { setErreur("Exploitation introuvable."); return; }
+      const ref = genererReference();
+      const { data, error } = await supabase
+        .from("paiements")
+        .insert({
+          exploitation: explId,
+          fournisseur: "orange_money",
+          plan,
+          montant_usd: montantUSD,
+          devise,
+          reference: ref,
+          statut: "en_attente",
+        })
+        .select();
+      if (error) { setErreur("Erreur Supabase : " + error.message); return; }
+      const refFinale = (data && data[0] && data[0].reference) || ref;
+      setReference(refFinale);
+      setEnregistre(true);
+    } catch (e) {
+      setErreur(e && e.message ? e.message : String(e));
+    } finally { setEnCours(false); }
+  };
+
+  const fieldLabel = { fontSize: 11, fontWeight: 600, color: "#5C5C54", letterSpacing: "0.04em", textTransform: "uppercase" };
+
+  // --- Écran Orange Money ---
+  if (choix === "orange") {
+    return (
+      <div className="mt-5">
+        <button type="button" onClick={() => setChoix(null)} className="text-[12px] mb-3"
+          style={{ color: "#1F4A3D", fontWeight: 600 }}>
+          ← Changer de moyen de paiement
+        </button>
+
+        <p style={fieldLabel}>Devise</p>
+        <div className="flex gap-2 mb-4">
+          {Object.keys(DEVISES).map((code) => (
+            <button key={code} type="button" onClick={() => setDevise(code)}
+              className="flex-1 rounded-xl py-2"
+              style={{
+                background: devise === code ? "#1F4A3D" : "#FFFFFF",
+                border: `1px solid ${devise === code ? "#1F4A3D" : "#E7E5DD"}`,
+              }}>
+              <span className="text-[12px]" style={{ color: devise === code ? "#FAFAF7" : "#5C5C54", fontWeight: 600 }}>
+                {code}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div className="rounded-2xl p-4 mb-3" style={{ background: "#FFF3E6", border: "1px solid #FFD9B0" }}>
+          <p className="text-[11px] uppercase mb-1" style={{ color: "#B85A00", fontWeight: 700, letterSpacing: "0.05em" }}>
+            À payer par Orange Money
+          </p>
+          <p className="text-[13px]" style={{ color: "#24261F" }}>
+            Bénéficiaire : <strong>{ORANGE_BENEFICIAIRE}</strong>
+          </p>
+          <p className="text-[13px] mt-0.5" style={{ color: "#24261F" }}>
+            Numéro : <strong>{ORANGE_MARCHAND}</strong>
+          </p>
+          <p className="text-[13px] mt-0.5" style={{ color: "#24261F" }}>
+            Code USSD : <strong>{ORANGE_USSD}</strong>
+          </p>
+          <div className="mt-2 pt-2" style={{ borderTop: "1px solid #FFD9B0" }}>
+            <p className="text-[13px]" style={{ color: "#24261F" }}>
+              Montant : <strong>{montantLocal} {d.symbole}</strong>
+              <span className="text-[11px]" style={{ color: "#8C8C82" }}> ≈ {montantUSD} $</span>
+            </p>
+            <p className="text-[11px] mt-1" style={{ color: "#8C8C82" }}>
+              Taux indicatif : 1 $ = {d.taux} {d.symbole} — ajustable au taux du jour.
+            </p>
+          </div>
+        </div>
+
+        <p className="text-[12px] mb-2" style={{ color: "#5C5C54" }}>
+          Composez <strong>{ORANGE_USSD}</strong> sur votre téléphone, choisissez « Paiement marchand »,
+          saisissez le numéro <strong>{ORANGE_MARCHAND}</strong>, puis payez <strong>{montantLocal} {d.symbole}</strong>.
+        </p>
+
+        {!enregistre && (
+          <button type="button" onClick={enregistrer} disabled={enCours}
+            className="w-full rounded-2xl py-3.5 mt-3"
+            style={{ background: enCours ? "#C9C9BE" : "#1F4A3D" }}>
+            <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>
+              {enCours ? "Enregistrement..." : "J'ai payé — enregistrer ma demande"}
+            </span>
+          </button>
+        )}
+
+        {enregistre && (
+          <div className="rounded-2xl p-4 mt-3" style={{ background: "#EAF2EA", border: "1px solid #C9DFD3" }}>
+            <p className="text-[13px]" style={{ color: "#1F4A3D", fontWeight: 700 }}>
+              Demande enregistrée — en attente de confirmation.
+            </p>
+            <p className="text-[12px] mt-1" style={{ color: "#1F4A3D" }}>
+              Votre référence : <strong>{reference}</strong>
+            </p>
+            <p className="text-[11px] mt-1" style={{ color: "#5C5C54" }}>
+              Le propriétaire va vérifier la réception du paiement et activer votre exploitation (D2c).
+            </p>
+          </div>
+        )}
+
+        {erreur && (
+          <p className="text-[12px] mt-2" style={{ color: "#C24A3D", fontWeight: 600 }}>{erreur}</p>
+        )}
+      </div>
+    );
+  }
+
+  // --- Écran de choix ---
+  return (
+    <div className="mt-5">
+      <p className="text-[12px] mb-2" style={{ color: "#5C5C54", fontWeight: 600 }}>Formule</p>
+      <div className="grid grid-cols-2 gap-2 mb-4">
+        <button type="button" onClick={() => setPlan("mensuel")}
+          className="rounded-2xl p-3 text-left"
+          style={{
+            background: plan === "mensuel" ? "#1F4A3D" : "#FFFFFF",
+            border: `1.5px solid ${plan === "mensuel" ? "#1F4A3D" : "#E7E5DD"}`,
+          }}>
+          <p className="text-[13px]" style={{ color: plan === "mensuel" ? "#FAFAF7" : "#24261F", fontWeight: 600 }}>Mensuel</p>
+          <p className="mt-1" style={{ fontFamily: "'Fraunces', serif", fontSize: 20, fontWeight: 700, color: plan === "mensuel" ? "#FAFAF7" : "#24261F" }}>
+            1$
+          </p>
+        </button>
+        <button type="button" onClick={() => setPlan("annuel")}
+          className="rounded-2xl p-3 text-left"
+          style={{
+            background: plan === "annuel" ? "#1F4A3D" : "#FFFFFF",
+            border: `1.5px solid ${plan === "annuel" ? "#1F4A3D" : "#E7E5DD"}`,
+          }}>
+          <p className="text-[13px]" style={{ color: plan === "annuel" ? "#FAFAF7" : "#24261F", fontWeight: 600 }}>Annuel</p>
+          <p className="mt-1" style={{ fontFamily: "'Fraunces', serif", fontSize: 20, fontWeight: 700, color: plan === "annuel" ? "#FAFAF7" : "#24261F" }}>
+            9$
+          </p>
+        </button>
+      </div>
+
+      <p className="text-[12px] mb-2" style={{ color: "#5C5C54", fontWeight: 600 }}>Moyen de paiement</p>
+
+      <button type="button" onClick={() => setChoix("orange")}
+        className="w-full rounded-2xl p-4 mb-2 flex items-center justify-between text-left"
+        style={{ background: "#FFFFFF", border: "1.5px solid #FF7900" }}>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "#FFF3E6" }}>
+            <Phone size={18} color="#B85A00" />
+          </div>
+          <div>
+            <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>Orange Money</p>
+            <p className="text-[11px]" style={{ color: "#5C5C54" }}>Paiement mobile direct (RDC)</p>
+          </div>
+        </div>
+        <ChevronRight size={16} color="#B85A00" />
+      </button>
+
+      <button type="button" disabled
+        className="w-full rounded-2xl p-4 flex items-center justify-between text-left"
+        style={{ background: "#FAFAF7", border: "1.5px solid #E7E5DD", opacity: 0.6 }}>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "#EFEFE8" }}>
+            <Phone size={18} color="#8C8C82" />
+          </div>
+          <div>
+            <p className="text-[14px]" style={{ color: "#5C5C54", fontWeight: 600 }}>FlexPay (M-Pesa, Airtel…)</p>
+            <p className="text-[11px]" style={{ color: "#8C8C82" }}>Bientôt disponible</p>
+          </div>
+        </div>
+        <Lock size={14} color="#8C8C82" />
+      </button>
+    </div>
+  );
+}
 
 function AppGate({ Screen }) {
   const { user, chargement } = useAuth();

@@ -506,7 +506,7 @@ function Auth() {
     </div>
   );
 }
-
+const VIP_EMAILS = ["kr.mabidi@gmail.com", "denzelperardmabidi@gmail.com"].map((e) => e.toLowerCase());
 function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [profil, setProfil] = useState(null);

@@ -648,6 +648,10 @@ function AuthProvider({ children }) {
       .eq("id", user.id)
       .limit(1);
     if (deja && deja.length > 0) { setProfil(deja[0]); return; }
+        // VIP : s'assurer que l'exploitation reste illimitée
+    if (deja[0]?.exploitation && estVip) {
+      await supabase.from("exploitations").update({ expire_le: null }).eq("id", deja[0].exploitation);
+    }
     // 2) créer une exploitation personnelle
     const { data: expl, error: errExpl } = await supabase
       .from("exploitations")

@@ -651,7 +651,7 @@ function AuthProvider({ children }) {
     // 2) créer une exploitation personnelle
     const { data: expl, error: errExpl } = await supabase
       .from("exploitations")
-   const estVip = !!user.email && VIP_EMAILS.includes(user.email.toLowerCase());
+      .insert({ nom: `Exploitation de ${user.email || "moi"}` })
       .select("id");
     if (errExpl) throw errExpl;
     const explIdFinal = expl && expl[0] ? expl[0].id : null;

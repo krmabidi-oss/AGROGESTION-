@@ -178,7 +178,7 @@ const T = {
   offre_annuelle: { fr: "Annuel", en: "Yearly", ln: "Mbula na mbula", sw: "Kila mwaka", kg: "Mvu na mvu", lu: "Tshidimu ku tshidimu" },
   par_mois: { fr: "/ mois", en: "/ month", ln: "/ sanza", sw: "/ mwezi", kg: "/ ngonda", lu: "/ ngondo" },
   par_an: { fr: "/ an", en: "/ year", ln: "/ mbula", sw: "/ mwaka", kg: "/ mvu", lu: "/ tshidimu" },
-  economie: { fr: "Économisez 2 mois", en: "Save 2 months", ln: "Bomba sanza 2", sw: "Okoa miezi 2", kg: "Bomba ngonda zole", lu: "Lama ngondo ibidi" },
+  economie: { fr: "Économisez 2 mois", en: "Save 2 months", ln: "Bomba sanza 2", sw: "Okoa miezi 2", kg: "Bomba ngonda zole", lu: "Lama ngondo ibidi" },economie_3_mois: { fr: "Économisez 3 mois", en: "Save 3 months", ln: "Bomba sanza 3", sw: "Okoa miezi 3", kg: "Bomba ngonda tatu", lu: "Lama ngondo isatu" },
   recommande: { fr: "Recommandé", en: "Recommended", ln: "Elakisami", sw: "Inapendekezwa", kg: "Vo ke songwa", lu: "Udibudibua" },
   sabonner: { fr: "S'abonner", en: "Subscribe", ln: "Kofanda", sw: "Jisajili", kg: "Kota kikundu", lu: "Dilama" },
   abonnement_actif: { fr: "Abonnement actif", en: "Active subscription", ln: "Bofandi ezali na makasi", sw: "Usajili unaendelea", kg: "Kikundu kena kiena", lu: "Dilamu didi mu mudimu" },

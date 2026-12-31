@@ -507,6 +507,16 @@ function Auth() {
   );
 }
 const VIP_EMAILS = ["kr.mabidi@gmail.com", "denzelperardmabidi@gmail.com"].map((e) => e.toLowerCase());
+// --- Paiement Orange Money (mode semi-manuel) ---
+const ORANGE_MARCHAND = "07 66 61 01 31";
+const ORANGE_BENEFICIAIRE = "AGRO-GESTION";
+const ORANGE_USSD = "#144#";
+// Taux indicatifs (1 $ = X devise locale) — à ajuster quand le taux bouge
+const DEVISES = {
+  CDF: { taux: 2800, label: "Franc congolais", symbole: "FC" },
+  XAF: { taux: 600,  label: "Franc CFA (CEMAC)", symbole: "FCFA" },
+  DZD: { taux: 135,  label: "Dinar algérien",  symbole: "DA" },
+};
 // --- Paiement Orange Money (mode semi-manuel, D2b) ---
 const ORANGE_MARCHAND = "07 66 61 01 31";
 const ORANGE_BENEFICIAIRE = "AGRO-GESTION";

@@ -4767,6 +4767,23 @@ function AppInner() {
       </div>
     );
   }
+   if (exploitationExpiree) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6" style={{ background: "#FAFAF7" }}>
+        <div className="rounded-2xl p-6 w-full text-center" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD", maxWidth: 360 }}>
+          <div className="w-11 h-11 rounded-full flex items-center justify-center mx-auto mb-4" style={{ background: "#FBEEDD" }}>
+            <Lock size={20} color="#B8792A" />
+          </div>
+          <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>
+            Abonnement expiré
+          </h2>
+          <p className="text-[13px] mt-2" style={{ color: "#5C5C54" }}>
+            L'abonnement de cette exploitation a pris fin. Contactez le propriétaire pour le renouveler.
+          </p>
+        </div>
+      </div>
+    );
+  }
   if (accesExpire) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6" style={{ background: "#FAFAF7" }}>

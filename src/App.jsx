@@ -4749,6 +4749,7 @@ function AppInner() {
   const _enAttenteProfil = !!authUser && role === null;
      const { accesExpire } = useAuth();
      const { enAttentePaiement } = useAuth(); 
+     const { exploitationExpiree } = useAuth();
      const { activerProprietaire} = useAuth(); 
      if (enAttentePaiement) {
     return (

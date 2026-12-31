@@ -640,6 +640,7 @@ function AuthProvider({ children }) {
     return () => { annule = true; };
   }, [user, profil]);
      const activerProprietaire = async () => {
+     const estVip = !!user?.email && VIP_EMAILS.includes(user?.email?.toLowerCase());
     if (!user) return;
     // 1) l'utilisateur a-t-il déjà un profil ?
     const { data: deja } = await supabase

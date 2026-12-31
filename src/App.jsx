@@ -507,7 +507,7 @@ function Auth() {
   );
 }
 
-function AuthProvider({ children }) {
+const VIP_EMAILS = ["kr.mabidi@gmail.com", "denzelperardmabidi@gmail.com"].map((e) => e.toLowerCase());
   const [user, setUser] = useState(null);
   const [profil, setProfil] = useState(null);
   const [chargement, setChargement] = useState(true);

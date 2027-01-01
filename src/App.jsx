@@ -834,9 +834,10 @@ function PaiementChoix({ onActiver }) {
       }
       const { data, error } = await supabase
         .from("paiements")
-       .insert({
+     .insert({
           exploitation: explId,
           user_id: userId,
+          email: userEmail,
           fournisseur: "orange_money",
           plan,
           montant_usd: montantUSD,

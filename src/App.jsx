@@ -751,8 +751,9 @@ function PaiementChoix({ onActiver }) {
       const ref = genererReference();
       const { data, error } = await supabase
         .from("paiements")
-        .insert({
+       .insert({
           exploitation: explId,
+          user_id: userId,
           fournisseur: "orange_money",
           plan,
           montant_usd: montantUSD,

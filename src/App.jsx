@@ -993,10 +993,78 @@ function PaiementsEnAttente({ nav }) {
           })
           .eq("id", ex[0].id);
         if (errE) throw errE;
+
+        // Si l'utilisateur n'a pas encore de profil (cas rare : compte sans exploitation), on en crée un
+        if (p.user_id) {
+          const { data: profExistant } = await supabase
+            .from("profils")
+            .select("id")
+            .eq("id", p.user_id)
+            .limit(1);
+          if (!profExistant || profExistant.length === 0) {
+            const { data: authUser } = await supabase.auth.admin.getUserById(p.user_id).catch(() => ({ data: null }));
+            const email = authUser?.user?.email || null;
+            const { error: errProf } = await supabase
+              .from("profils")
+              .insert({
+                id: p.user_id,
+                email,
+                nom: email ? email.split("@")[0] : "",
+                role: "proprietaire",
+                exploitation: ex[0].id,
+                expire_le: null,
+              });
+            if (errProf) throw errProf;
+          }
+        }
       } else {
-        // Cas rare : exploitation absente → on n'a pas assez d'infos ici pour la recréer
-        // On laisse l'admin le faire manuellement ; on signale
-        throw new Error("Exploitation introuvable pour ce paiement (à créer manuellement).");
+        // Exploitation absente : on en crée une pour le payeur (p.user_id doit exister)
+        if (!p.user_id) {
+          throw new Error("Paiement sans user_id : impossible de créer l'exploitation. Vérifie que D2d-2 est bien en place.");
+        }
+        const { data: profPayeur } = await supabase
+          .from("profils")
+          .select("id, email")
+          .eq("id", p.user_id)
+          .limit(1);
+        let emailPayeur = profPayeur && profPayeur[0] ? profPayeur[0].email : null;
+        if (!emailPayeur) {
+          const { data: authUser } = await supabase.auth.admin.getUserById(p.user_id).catch(() => ({ data: null }));
+          emailPayeur = authUser?.user?.email || null;
+        }
+        const { data: nouvelle, error: errNew } = await supabase
+          .from("exploitations")
+          .insert({
+            nom: `Exploitation de ${emailPayeur || "proprietaire"}`,
+            expire_le: new Date(Date.now() + duree * 24 * 3600 * 1000).toISOString(),
+            abonnement_plan: p.plan,
+          })
+          .select("id");
+        if (errNew) throw errNew;
+        const nouvelExplId = nouvelle && nouvelle[0] ? nouvelle[0].id : null;
+        if (!nouvelExplId) throw new Error("Création d'exploitation : id manquant.");
+
+        // Relier le paiement à la nouvelle exploitation
+        const { error: errLien } = await supabase
+          .from("paiements")
+          .update({ exploitation: nouvelExplId })
+          .eq("id", p.id);
+        if (errLien) throw errLien;
+
+        // Créer le profil propriétaire (expire_le = null → illimité ; c'est l'exploitation qui porte la date)
+        if (profPayeur && profPayeur.length === 0) {
+          const { error: errProf } = await supabase
+            .from("profils")
+            .insert({
+              id: p.user_id,
+              email: emailPayeur,
+              nom: emailPayeur ? emailPayeur.split("@")[0] : "",
+              role: "proprietaire",
+              exploitation: nouvelExplId,
+              expire_le: null,
+            });
+          if (errProf) throw errProf;
+        }
       }
 
       await charger();

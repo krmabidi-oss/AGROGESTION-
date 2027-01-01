@@ -4865,6 +4865,18 @@ function Abonnement({ nav, statut, setStatut }) {
   const [deconnexion, setDeconnexion] = useState(false);
 
   // Bloc 6/8 — compte + bouton déconnexion
+    const estFondateur = VIP_EMAILS.includes((user?.email || "").toLowerCase());
+  useEffect(() => {
+    if (!estFondateur) return;
+    (async () => {
+      const { data } = await supabase
+        .from("paiements")
+        .select("id")
+        .eq("statut", "en_attente");
+      setNbAttente((data && data.length) || 0);
+    })();
+  }, [estFondateur]);
+
   const BlocMonCompte = (
     <div className="rounded-2xl p-4 mb-5" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
       <p className="text-[11px] uppercase tracking-wider mb-2" style={{ color: "#1F4A3D", fontWeight: 600, letterSpacing: "0.06em" }}>

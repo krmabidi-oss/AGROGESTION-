@@ -5121,6 +5121,7 @@ function AppInner() {
     meteo: () => <Meteo nav={setScreen} />,
     rapports: () => <Rapports nav={setScreen} />,
     abonnement: () => <Abonnement nav={setScreen} statut={statut} setStatut={setStatut} />,
+    paiements_attente: () => <PaiementsEnAttente nav={setScreen} />,
     phyto: () => <Phytosanitaire nav={setScreen} />,
     inventaire: () => <Inventaire nav={setScreen} />,
     boutique: () => <Boutique nav={setScreen} />,

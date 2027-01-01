@@ -4930,7 +4930,23 @@ function Abonnement({ nav, statut, setStatut }) {
       <div className="pb-24">
         <TopBar title={t("compte")} onBack={() => nav("dashboard")} />
         <div className="px-5">
-           {BlocMonCompte} 
+           {BlocMonCompte}
+           {estFondateur && (
+             <button type="button" onClick={() => nav("paiements_attente")}
+               className="w-full rounded-2xl p-4 mb-4 flex items-center justify-between text-left"
+               style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+               <div className="flex items-center gap-3">
+                 <FileText size={20} color="#1F4A3D" />
+                 <div>
+                   <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>Paiements en attente</p>
+                   <p className="text-[12px]" style={{ color: "#5C5C54" }}>
+                     {nbAttente} demande{nbAttente > 1 ? "s" : ""} à vérifier
+                   </p>
+                 </div>
+               </div>
+               <ChevronRight size={16} color="#8C8C82" />
+             </button>
+           )}
           <div className="rounded-2xl p-5 mb-4" style={{ background: "#1F4A3D" }}>
             <CheckCircle2 size={28} color="#E8A33D" />
             <p className="text-[18px] mt-3" style={{ fontFamily: "'Fraunces', serif", color: "#FAFAF7", fontWeight: 600 }}>{t("statut_proprietaire_actif")}</p>

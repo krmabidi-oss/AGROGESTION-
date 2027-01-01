@@ -746,11 +746,9 @@ function PaiementChoix({ onActiver }) {
     setEnCours(true);
     setErreur("");
     try {
-      select column_name, data_type
-from information_schema.columns
-where table_schema = 'public'
-  and table_name = 'paiements'
-  and column_name = 'user_id';
+      const explId = await getExploitationId();
+      if (!explId) { setErreur("Exploitation introuvable."); return; }
+      const ref = genererReference();
       const { data, error } = await supabase
         .from("paiements")
         .insert({

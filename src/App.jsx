@@ -924,6 +924,228 @@ function PaiementChoix({ onActiver }) {
     </div>
   );
 }
+function PaiementsEnAttente({ nav }) {
+  const { user } = useAuth();
+  const [paiements, setPaiements] = useState([]);
+  const [chargement, setChargement] = useState(true);
+  const [enCours, setEnCours] = useState(null);
+  const [erreur, setErreur] = useState("");
+
+  const estFondateur = VIP_EMAILS.includes((user?.email || "").toLowerCase());
+
+  const charger = async () => {
+    setChargement(true);
+    try {
+      const { data, error } = await supabase
+        .from("paiements")
+        .select("id, exploitation, user_id, email, fournisseur, plan, montant_usd, devise, reference, statut, created_at")
+        .eq("statut", "en_attente")
+        .order("created_at", { ascending: false });
+      if (error) { setErreur("Erreur Supabase : " + error.message); setPaiements([]); }
+      else setPaiements(data || []);
+    } catch (e) {
+      setErreur(e && e.message ? e.message : String(e));
+    } finally { setChargement(false); }
+  };
+
+  useEffect(() => { charger(); }, []);
+
+  if (!estFondateur) {
+    return (
+      <div className="pb-24">
+        <TopBar title="Paiements en attente" onBack={() => nav("abonnement")} />
+        <div className="px-5 py-10 text-center">
+          <p className="text-[13px]" style={{ color: "#8C8C82" }}>
+            Accès réservé au fondateur.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const confirmer = async (p) => {
+    if (enCours) return;
+    setEnCours(p.id);
+    setErreur("");
+    try {
+      // 1) marquer le paiement payé
+      const { error: errP } = await supabase
+        .from("paiements")
+        .update({ statut: "paye", updated_at: new Date().toISOString() })
+        .eq("id", p.id);
+      if (errP) throw errP;
+
+      // 2) prolonger l'exploitation (ou créer exploitation + profil si absents)
+      const duree = p.plan === "annuel" ? 365 : 30;
+      const { data: ex } = await supabase
+        .from("exploitations")
+        .select("id, expire_le")
+        .eq("id", p.exploitation)
+        .limit(1);
+
+      if (ex && ex[0]) {
+        const base = ex[0].expire_le ? new Date(ex[0].expire_le) : new Date();
+        const maintenant = new Date();
+        const depart = base.getTime() > maintenant.getTime() ? base : maintenant;
+        depart.setDate(depart.getDate() + duree);
+        const { error: errE } = await supabase
+          .from("exploitations")
+          .update({
+            expire_le: depart.toISOString(),
+            abonnement_plan: p.plan,
+          })
+          .eq("id", ex[0].id);
+        if (errE) throw errE;
+
+        // Si l'utilisateur n'a pas encore de profil (cas rare), on en crée un
+        if (p.user_id) {
+          const { data: profExistant } = await supabase
+            .from("profils")
+            .select("id")
+            .eq("id", p.user_id)
+            .limit(1);
+          if (!profExistant || profExistant.length === 0) {
+            const { error: errProf } = await supabase
+              .from("profils")
+              .insert({
+                id: p.user_id,
+                email: p.email || null,
+                nom: p.email ? p.email.split("@")[0] : "",
+                role: "proprietaire",
+                exploitation: ex[0].id,
+                expire_le: null,
+              });
+            if (errProf) throw errProf;
+          }
+        }
+      } else {
+        // Exploitation absente : on en crée une pour le payeur
+        if (!p.user_id) {
+          throw new Error("Paiement sans user_id : impossible de créer l'exploitation.");
+        }
+        const { data: nouvelle, error: errNew } = await supabase
+          .from("exploitations")
+          .insert({
+            nom: `Exploitation de ${p.email || "proprietaire"}`,
+            expire_le: new Date(Date.now() + duree * 24 * 3600 * 1000).toISOString(),
+            abonnement_plan: p.plan,
+          })
+          .select("id");
+        if (errNew) throw errNew;
+        const nouvelExplId = nouvelle && nouvelle[0] ? nouvelle[0].id : null;
+        if (!nouvelExplId) throw new Error("Création d'exploitation : id manquant.");
+
+        // Relier le paiement à la nouvelle exploitation
+        const { error: errLien } = await supabase
+          .from("paiements")
+          .update({ exploitation: nouvelExplId })
+          .eq("id", p.id);
+        if (errLien) throw errLien;
+
+        // Créer le profil propriétaire (expire_le = null → illimité ; c'est l'exploitation qui porte la date)
+        const { data: profExistant } = await supabase
+          .from("profils")
+          .select("id")
+          .eq("id", p.user_id)
+          .limit(1);
+        if (!profExistant || profExistant.length === 0) {
+          const { error: errProf } = await supabase
+            .from("profils")
+            .insert({
+              id: p.user_id,
+              email: p.email || null,
+              nom: p.email ? p.email.split("@")[0] : "",
+              role: "proprietaire",
+              exploitation: nouvelExplId,
+              expire_le: null,
+            });
+          if (errProf) throw errProf;
+        }
+      }
+
+      await charger();
+    } catch (e) {
+      setErreur(e && e.message ? e.message : String(e));
+    } finally { setEnCours(null); }
+  };
+
+  const refuser = async (p) => {
+    if (enCours) return;
+    setEnCours(p.id);
+    setErreur("");
+    try {
+      const { error } = await supabase
+        .from("paiements")
+        .update({ statut: "echec", updated_at: new Date().toISOString() })
+        .eq("id", p.id);
+      if (error) throw error;
+      await charger();
+    } catch (e) {
+      setErreur(e && e.message ? e.message : String(e));
+    } finally { setEnCours(null); }
+  };
+
+  return (
+    <div className="pb-24">
+      <TopBar title="Paiements en attente" onBack={() => nav("abonnement")} />
+      <div className="px-5">
+        {erreur && (
+          <div className="rounded-xl p-3 mb-3" style={{ background: "#FBE4E1" }}>
+            <p className="text-[12px]" style={{ color: "#C24A3D", fontWeight: 600 }}>{erreur}</p>
+          </div>
+        )}
+
+        {chargement && (
+          <p className="text-[13px] text-center py-8" style={{ color: "#8C8C82" }}>Chargement...</p>
+        )}
+
+        {!chargement && paiements.length === 0 && (
+          <p className="text-[13px] text-center py-8" style={{ color: "#8C8C82" }}>
+            Aucun paiement en attente.
+          </p>
+        )}
+
+        {!chargement && paiements.length > 0 && (
+          <div className="rounded-2xl overflow-hidden" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+            {paiements.map((p, i) => (
+              <div key={p.id} className="px-4 py-3.5" style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none" }}>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 700, letterSpacing: "0.04em" }}>
+                    {p.reference}
+                  </p>
+                  <span className="text-[11px] px-2 py-0.5 rounded-full"
+                    style={{ background: "#FBEEDD", color: "#B8792A", fontWeight: 600 }}>
+                    {p.statut}
+                  </span>
+                </div>
+                <p className="text-[12px] mt-1" style={{ color: "#5C5C54" }}>
+                  {p.fournisseur} · {p.plan} · {p.montant_usd} $ · {p.devise}
+                </p>
+                <p className="text-[11px] mt-0.5" style={{ color: "#8C8C82" }}>
+                  {p.email || "—"} · Exploitation #{p.exploitation ?? "—"} · {new Date(p.created_at).toLocaleString("fr-FR")}
+                </p>
+                <div className="flex gap-2 mt-3">
+                  <button type="button" onClick={() => confirmer(p)} disabled={enCours === p.id}
+                    className="flex-1 rounded-xl py-2.5"
+                    style={{ background: enCours === p.id ? "#C9C9BE" : "#1F4A3D" }}>
+                    <span className="text-[13px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>
+                      {enCours === p.id ? "..." : "Confirmer"}
+                    </span>
+                  </button>
+                  <button type="button" onClick={() => refuser(p)} disabled={enCours === p.id}
+                    className="flex-1 rounded-xl py-2.5"
+                    style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+                    <span className="text-[13px]" style={{ color: "#C24A3D", fontWeight: 600 }}>Refuser</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 function AppGate({ Screen }) {
   const { user, chargement } = useAuth();
   if (chargement) {

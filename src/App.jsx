@@ -4858,6 +4858,7 @@ function Rapports({ nav }) {
 
 /* ---------------- ABONNEMENT ---------------- */
 function Abonnement({ nav, statut, setStatut }) {
+  const [nbAttente, setNbAttente] = useState(0);
   const { t } = useLang();
   const { user, profil, role, signOut } = useAuth();
   const [offre, setOffre] = useState("annuel");

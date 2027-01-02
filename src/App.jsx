@@ -5096,7 +5096,7 @@ function Abonnement({ nav, statut, setStatut }) {
         </div>
 
         <button
-          onClick={() => { const s = { ...statut, actif: true, plan: offre, expire: false }; setStatut(s); }}
+       onClick={() => setPaiementOuvert(true)}
           className="w-full rounded-2xl py-3.5 flex items-center justify-center gap-2"
           style={{ background: "#24261F" }}
         >

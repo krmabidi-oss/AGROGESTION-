@@ -4927,6 +4927,7 @@ function Abonnement({ nav, statut, setStatut }) {
   const { user, profil, role, signOut } = useAuth();
   const [offre, setOffre] = useState("annuel");
   const [deconnexion, setDeconnexion] = useState(false);
+  const [paiementOuvert, setPaiementOuvert] = useState(false);
 
   // Bloc 6/8 — compte + bouton déconnexion
     const estFondateur = VIP_EMAILS.includes((user?.email || "").toLowerCase());

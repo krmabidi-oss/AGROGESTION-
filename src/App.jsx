@@ -5026,6 +5026,22 @@ function Abonnement({ nav, statut, setStatut }) {
       <TopBar title={t("compte")} onBack={() => nav("dashboard")} />
       <div className="px-5">
          {BlocMonCompte}
+                   {estFondateur && (
+            <button type="button" onClick={() => nav("paiements_attente")}
+              className="w-full rounded-2xl p-4 mb-4 flex items-center justify-between text-left"
+              style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+              <div className="flex items-center gap-3">
+                <FileText size={20} color="#1F4A3D" />
+                <div>
+                  <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>Paiements en attente</p>
+                  <p className="text-[12px]" style={{ color: "#5C5C54" }}>
+                    {nbAttente} demande{nbAttente > 1 ? "s" : ""} à vérifier
+                  </p>
+                </div>
+              </div>
+              <ChevronRight size={16} color="#8C8C82" />
+            </button>
+          )}
               {true ? (
           <div className="rounded-2xl p-4 mb-5" style={{ background: "#FBEEDD" }}>
             <p className="text-[13px]" style={{ color: "#B8792A", fontWeight: 600 }}>{t("essai_expire")}</p>

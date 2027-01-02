@@ -3426,6 +3426,24 @@ function Boutique({ nav }) {
           <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>{t("deposer_annonce")}</span>
         </button>
         <p className="text-[11px] text-center mt-3" style={{ color: "#C9C9BE" }}>{t("boutique_note")}</p>
+         {paiementOuvert && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-5"
+          style={{ background: "rgba(36,38,31,0.55)" }}
+          onClick={() => setPaiementOuvert(false)}>
+          <div className="rounded-2xl p-5 w-full" style={{ background: "#FFFFFF", maxHeight: "88%", overflowY: "auto", maxWidth: 380 }}
+            onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <h2 style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: "#24261F" }}>
+                Paiement
+              </h2>
+              <button type="button" onClick={() => setPaiementOuvert(false)} className="p-1 rounded-full active:bg-black/5">
+                <X size={20} color="#5C5C54" />
+              </button>
+            </div>
+            <PaiementChoix onActiver={() => {}} />
+          </div>
+        </div>
+      )}
       </div>
 
       {detail && (() => {

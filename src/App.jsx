@@ -5306,6 +5306,25 @@ function AppInner() {
           <p className="text-[13px] mt-2" style={{ color: "#5C5C54" }}>
             L'abonnement de cette exploitation a pris fin. Contactez le propriétaire pour le renouveler.
           </p>
+          <button type="button"
+            onClick={async () => {
+              try {
+                const r = await renouvelerExploitation();
+                if (r && r.ok) { window.location.reload(); }
+                else { alert("Renouvellement impossible : " + (r && r.error ? r.error : "inconnu")); }
+              } catch (e) {
+                alert("Erreur : " + (e && e.message ? e.message : e));
+              }
+            }}
+            className="w-full rounded-2xl py-3.5 mt-4"
+            style={{ background: "#1F4A3D" }}>
+            <span className="text-[14px]" style={{ color: "#FAFAF7", fontWeight: 600 }}>
+              Renouveler (+30 jours) — simulation
+            </span>
+          </button>
+          <p className="text-[11px] mt-2" style={{ color: "#8C8C82" }}>
+            Simulation — le renouvellement réel sera branché avec FlexPay (D3).
+          </p>
         </div>
       </div>
     );

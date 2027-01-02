@@ -18,6 +18,7 @@ window.onerror = function (msg, src, ligne, col, err) {
 
 import React, { useState, useEffect, useRef, createContext, useContext } from "react";
 import { supabase } from "./supabaseClient";
+import L from "leaflet";
 import {
   LayoutGrid, Sprout, Package, Users, CloudRain,
   ChevronLeft, Plus, Droplets, Sun, Wind, Calendar,

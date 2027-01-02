@@ -4704,11 +4704,16 @@ function Meteo({ nav }) {
   const [resultats, setResultats] = useState([]);
   const [recherche, setRecherche] = useState(false);
   const [erreur, setErreur] = useState("");
-  const [lieu, setLieu] = useState(null); // { nom, pays, region, lat, lon }
-  const [meteo, setMeteo] = useState(null); // { temp, humidite, vent, pluie, code }
+  const [lieu, setLieu] = useState(null);
+  const [meteo, setMeteo] = useState(null);
+  const [previsions, setPrevisions] = useState([]);
   const [chargementMeteo, setChargementMeteo] = useState(false);
 
-  // Libellé lisible du code météo WMO renvoyé par Open-Meteo
+  const mapRef = useRef(null);
+  const mapDivRef = useRef(null);
+  const markerRef = useRef(null);
+  const pluieRef = useRef(null);
+
   const libelleCode = (c) => {
     if (c === 0) return "Ciel dégagé";
     if (c === 1 || c === 2) return "Partiellement nuageux";
@@ -4726,6 +4731,44 @@ function Meteo({ nav }) {
     return "—";
   };
 
+  const jourCourt = (iso) => {
+    try {
+      return new Date(iso).toLocaleDateString("fr-FR", { weekday: "short" });
+    } catch (e) { return iso; }
+  };
+
+  // --- Initialise la carte Leaflet une seule fois ---
+  useEffect(() => {
+    if (mapRef.current || !mapDivRef.current) return;
+    const map = L.map(mapDivRef.current, { zoomControl: true, attributionControl: true })
+      .setView([0, 0], 2);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "© OpenStreetMap",
+    }).addTo(map);
+    mapRef.current = map;
+    return () => {
+      if (mapRef.current) { mapRef.current.remove(); mapRef.current = null; }
+    };
+  }, []);
+
+  // --- Met à jour marqueur + couche pluie quand le lieu change ---
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !lieu) return;
+
+    map.setView([lieu.lat, lieu.lon], 7);
+
+    if (markerRef.current) markerRef.current.remove();
+    markerRef.current = L.marker([lieu.lat, lieu.lon]).addTo(map)
+      .bindPopup(lieu.nom || "Lieu");
+
+    // Couche de précipitations Open-Meteo (image radar, mondiale)
+    if (pluieRef.current) { map.removeLayer(pluieRef.current); pluieRef.current = null; }
+    const url = `https://tile.open-meteo.com/weather-radar/{z}/{x}/{y}.png`;
+    pluieRef.current = L.tileLayer(url, { opacity: 0.55, maxZoom: 12 }).addTo(map);
+  }, [lieu]);
+
   const chercher = async () => {
     const q = requete.trim();
     if (!q) return;
@@ -4738,22 +4781,14 @@ function Meteo({ nav }) {
       );
       const data = await res.json();
       const liste = (data.results || []).map((r) => ({
-        nom: r.name,
-        pays: r.country || "",
-        region: r.admin1 || "",
-        lat: r.latitude,
-        lon: r.longitude,
+        nom: r.name, pays: r.country || "", region: r.admin1 || "",
+        lat: r.latitude, lon: r.longitude,
       }));
-      if (liste.length === 0) {
-        setErreur("Aucun lieu trouvé pour « " + q + " ». Essaie un autre nom.");
-      } else {
-        setResultats(liste);
-      }
+      if (liste.length === 0) setErreur("Aucun lieu trouvé pour « " + q + " ». Essaie un autre nom.");
+      else setResultats(liste);
     } catch (e) {
       setErreur("Recherche impossible (réseau). Vérifie ta connexion.");
-    } finally {
-      setRecherche(false);
-    }
+    } finally { setRecherche(false); }
   };
 
   const chargerMeteo = async (l) => {
@@ -4762,11 +4797,13 @@ function Meteo({ nav }) {
     setErreur("");
     setChargementMeteo(true);
     setMeteo(null);
+    setPrevisions([]);
     try {
       const url =
         `https://api.open-meteo.com/v1/forecast?latitude=${l.lat}&longitude=${l.lon}` +
         `&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m` +
-        `&timezone=auto`;
+        `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum` +
+        `&timezone=auto&forecast_days=5`;
       const res = await fetch(url);
       const data = await res.json();
       const cur = data.current || {};
@@ -4777,44 +4814,36 @@ function Meteo({ nav }) {
         pluie: cur.precipitation,
         code: cur.weather_code,
       });
+      const d = data.daily || {};
+      if (Array.isArray(d.time)) {
+        setPrevisions(d.time.map((iso, i) => ({
+          date: iso,
+          max: d.temperature_2m_max ? d.temperature_2m_max[i] : null,
+          min: d.temperature_2m_min ? d.temperature_2m_min[i] : null,
+          pluie: d.precipitation_sum ? d.precipitation_sum[i] : null,
+          code: d.weather_code ? d.weather_code[i] : null,
+        })));
+      }
     } catch (e) {
       setErreur("Météo indisponible pour ce lieu (réseau).");
-    } finally {
-      setChargementMeteo(false);
-    }
+    } finally { setChargementMeteo(false); }
   };
 
   const maPosition = () => {
-    if (!navigator.geolocation) {
-      setErreur("Géolocalisation non supportée par ce navigateur.");
-      return;
-    }
+    if (!navigator.geolocation) { setErreur("Géolocalisation non supportée par ce navigateur."); return; }
     setErreur("");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude, longitude } = pos.coords;
-        chargerMeteo({
-          nom: "Ma position",
-          pays: "",
-          region: "",
-          lat: latitude,
-          lon: longitude,
-        });
+        chargerMeteo({ nom: "Ma position", pays: "", region: "", lat: latitude, lon: longitude });
       },
       () => setErreur("Position refusée ou indisponible."),
       { enableHighAccuracy: false, timeout: 10000 }
     );
   };
 
-  const fieldLabel = {
-    fontSize: 11, fontWeight: 600, color: "#5C5C54",
-    letterSpacing: "0.04em", textTransform: "uppercase",
-  };
-  const inputStyle = {
-    width: "100%", padding: "11px 12px", borderRadius: 12,
-    border: "1px solid #E7E5DD", background: "#FAFAF7",
-    fontSize: 14, color: "#24261F",
-  };
+  const fieldLabel = { fontSize: 11, fontWeight: 600, color: "#5C5C54", letterSpacing: "0.04em", textTransform: "uppercase" };
+  const inputStyle = { width: "100%", padding: "11px 12px", borderRadius: 12, border: "1px solid #E7E5DD", background: "#FAFAF7", fontSize: 14, color: "#24261F" };
 
   return (
     <div className="pb-24">
@@ -4823,14 +4852,9 @@ function Meteo({ nav }) {
 
         <label style={fieldLabel}>Lieu (ville, village, région…)</label>
         <div className="flex gap-2 mt-1.5">
-          <input
-            value={requete}
-            onChange={(e) => setRequete(e.target.value)}
+          <input value={requete} onChange={(e) => setRequete(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") chercher(); }}
-            placeholder="ex. Bukavu, Paris, Kinshasa…"
-            style={inputStyle}
-            autoComplete="off"
-          />
+            placeholder="ex. Bukavu, Paris, Kinshasa…" style={inputStyle} autoComplete="off" />
           <button type="button" onClick={chercher} disabled={recherche || !requete.trim()}
             className="rounded-xl px-4 shrink-0"
             style={{ background: (recherche || !requete.trim()) ? "#C9C9BE" : "#1F4A3D" }}>
@@ -4844,9 +4868,7 @@ function Meteo({ nav }) {
           className="w-full rounded-xl py-2.5 mt-2 flex items-center justify-center gap-2"
           style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
           <MapPin size={15} color="#1F4A3D" />
-          <span className="text-[13px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>
-            Utiliser ma position
-          </span>
+          <span className="text-[13px]" style={{ color: "#1F4A3D", fontWeight: 600 }}>Utiliser ma position</span>
         </button>
 
         {erreur && (
@@ -4861,9 +4883,7 @@ function Meteo({ nav }) {
               <button type="button" key={i} onClick={() => chargerMeteo(r)}
                 className="w-full text-left px-4 py-3 active:bg-black/[0.02] block"
                 style={{ borderTop: i > 0 ? "1px solid #EFEEE8" : "none", background: "transparent" }}>
-                <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>
-                  {r.nom}
-                </p>
+                <p className="text-[14px]" style={{ color: "#24261F", fontWeight: 600 }}>{r.nom}</p>
                 <p className="text-[11px] mt-0.5" style={{ color: "#8C8C82" }}>
                   {[r.region, r.pays].filter(Boolean).join(" · ") || "—"}
                 </p>
@@ -4873,9 +4893,7 @@ function Meteo({ nav }) {
         )}
 
         {chargementMeteo && (
-          <p className="text-[13px] text-center py-8" style={{ color: "#8C8C82" }}>
-            Chargement de la météo...
-          </p>
+          <p className="text-[13px] text-center py-8" style={{ color: "#8C8C82" }}>Chargement de la météo...</p>
         )}
 
         {lieu && meteo && !chargementMeteo && (
@@ -4887,10 +4905,7 @@ function Meteo({ nav }) {
               <p className="text-[38px] mt-1" style={{ fontFamily: "'Fraunces', serif", color: "#FAFAF7", fontWeight: 600 }}>
                 {Math.round(meteo.temp)}°C
               </p>
-              <p className="text-[13px]" style={{ color: "#E8A33D" }}>
-                {libelleCode(meteo.code)}
-              </p>
-
+              <p className="text-[13px]" style={{ color: "#E8A33D" }}>{libelleCode(meteo.code)}</p>
               <div className="flex justify-between mt-5 pt-4" style={{ borderTop: "1px solid #2E3B34" }}>
                 <div>
                   <p className="text-[11px]" style={{ color: "#8C8C82" }}>Humidité</p>
@@ -4907,8 +4922,35 @@ function Meteo({ nav }) {
               </div>
             </div>
 
-            <p className="text-[11px] text-center mt-3" style={{ color: "#8C8C82" }}>
-              Données réelles — Open-Meteo. La carte et les prévisions arrivent à l'étape suivante.
+            {previsions.length > 0 && (
+              <div className="rounded-2xl p-4 mt-3" style={{ background: "#FFFFFF", border: "1px solid #E7E5DD" }}>
+                <p className="text-[12px] uppercase tracking-wider mb-3" style={{ color: "#24261F", fontWeight: 600, letterSpacing: "0.05em" }}>
+                  Prévisions 5 jours
+                </p>
+                <div className="flex justify-between">
+                  {previsions.map((p, i) => (
+                    <div key={i} className="flex flex-col items-center gap-1 flex-1">
+                      <p className="text-[11px]" style={{ color: "#8C8C82" }}>{jourCourt(p.date)}</p>
+                      <p className="text-[13px]" style={{ color: "#24261F", fontWeight: 600 }}>
+                        {p.max != null ? Math.round(p.max) + "°" : "—"}
+                      </p>
+                      <p className="text-[11px]" style={{ color: "#8C8C82" }}>
+                        {p.min != null ? Math.round(p.min) + "°" : "—"}
+                      </p>
+                      <p className="text-[10px]" style={{ color: "#1F4A3D" }}>
+                        {p.pluie != null ? p.pluie + " mm" : ""}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="rounded-2xl mt-3 overflow-hidden" style={{ border: "1px solid #E7E5DD" }}>
+              <div ref={mapDivRef} style={{ height: 260, width: "100%" }} />
+            </div>
+            <p className="text-[11px] text-center mt-2" style={{ color: "#8C8C82" }}>
+              Carte OpenStreetMap · couche pluie Open-Meteo
             </p>
           </>
         )}

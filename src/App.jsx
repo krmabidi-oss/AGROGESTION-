@@ -739,7 +739,7 @@ function AuthProvider({ children }) {
     expireLe, accesExpire,
     enAttentePaiement, 
     exploitationExpiree, 
-    profilCharge, activerProprietaire, 
+    profilCharge, activerProprietaire, renouvelerExploitation,
     chargement, signOut,
   };
 

@@ -697,8 +697,7 @@ function AuthProvider({ children }) {
     if (errProf) throw errProf;
     if (prof && prof[0]) setProfil(prof[0]);
   };
-  const signOut = async () => {
-     const renouvelerExploitation = async () => {
+const renouvelerExploitation = async () => {
     try {
       const { data: authData } = await supabase.auth.getUser();
       const u = authData?.user || null;
@@ -722,11 +721,12 @@ function AuthProvider({ children }) {
       return { ok: false, error: e && e.message ? e.message : String(e) };
     }
   };
+
+  const signOut = async () => {
     await supabase.auth.signOut();
     setUser(null);
     setProfil(null);
   };
-
     // A5 — accès expiré si expire_le est renseigné et déjà passé. NULL = illimité.
   const expireLe = profil?.expire_le || null;
   const accesExpire = !!expireLe && new Date(expireLe).getTime() < Date.now();

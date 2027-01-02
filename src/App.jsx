@@ -698,6 +698,30 @@ function AuthProvider({ children }) {
     if (prof && prof[0]) setProfil(prof[0]);
   };
   const signOut = async () => {
+     const renouvelerExploitation = async () => {
+    try {
+      const { data: authData } = await supabase.auth.getUser();
+      const u = authData?.user || null;
+      if (!u) return { ok: false, error: "Non connecté." };
+      const { data: prof } = await supabase
+        .from("profils")
+        .select("exploitation")
+        .eq("id", u.id)
+        .limit(1);
+      const explId = prof && prof[0] ? prof[0].exploitation : null;
+      if (!explId) return { ok: false, error: "Exploitation introuvable." };
+      const nouvelleDate = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString();
+      const { error } = await supabase
+        .from("exploitations")
+        .update({ expire_le: nouvelleDate })
+        .eq("id", explId);
+      if (error) return { ok: false, error: error.message };
+      setExplExpireLe(nouvelleDate);
+      return { ok: true, expireLe: nouvelleDate };
+    } catch (e) {
+      return { ok: false, error: e && e.message ? e.message : String(e) };
+    }
+  };
     await supabase.auth.signOut();
     setUser(null);
     setProfil(null);
